@@ -1,0 +1,18 @@
+# AI / editor settings (project root keeps management files; repo is content only)
+.claude/
+
+# FPGA build outputs (regenerate with the build scripts)
+top.json
+pnr.json
+*.fs
+impl/
+*.vvp
+gw_build.log
+
+# Gowin EMPU IP: vendor files copied from the local Gowin install by m3_blink/hw/gen_ip.ps1
+m3_blink/hw/ip/
+
+# Firmware build outputs
+*.elf
+*.bin
+*.map
