@@ -1,0 +1,19 @@
+# Component descriptor read by tools/socgen.py
+[component]
+type     = "sys"
+fourcc   = "SYS0"
+status   = "sim"            # spec | sim | hw  (sim = RTL passes components/sim/tb_apb.v)
+module   = "sys_apb"
+rtl      = ["rtl/sys_apb.v"]
+headers  = ["sys_regs.h", "fw/sys.h"]
+sources  = ["fw/sys.c"]
+ctype    = "SYS_TypeDef"
+selftest = "sys_selftest"
+irq      = false            # it IS the interrupt collector (drives USER_INT0)
+singleton = true            # socgen always places it in slot 1
+
+[resources]                 # yowasp-yosys synth_gowin, 2026-12-04 (LUT includes ALU cells)
+lut = 254
+ff  = 189
+
+[params]

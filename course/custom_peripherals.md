@@ -1,6 +1,6 @@
 # Module: Custom peripherals, from FPGA register to C driver
 
-**Status:** draft, 2026-12-03. Hardware facts marked **VERIFY** have not been checked on the board yet.
+**Status:** draft, 2026-12-03 (addresses cross-checked 2026-12-04, see `mcu_components.md`). Hardware facts marked **VERIFY** have not been checked on the board yet.
 **Board:** Tang Nano 4K (GW1NSR-4C: hard Cortex-M3 plus FPGA fabric).
 **Key example:** the I2C timing tester (`i2c_tester/`) turned into a CPU peripheral whose timing parameters C code sets through the memory map.
 
@@ -62,8 +62,8 @@ The **register map is the contract** between the three layers. Participants writ
 | Flash (M3 code) | `0x0000_0000`, 32 KB | Confirmed (m3_blink runs) |
 | SRAM | `0x2000_0000`, 2–16 KB | Set by `NUM_BRAMS_n` in `config.v`. Confirmed at 16 KB. |
 | GPIO0 (AHB) | `0x4001_0000` | Confirmed (LED blinks) |
-| UART0 (APB1) | `0x4000_4000` | **VERIFY** (needs a USB-UART dongle) |
-| APB2 extension, slots 1–12 | `0x4000_2400` + 0x100 × (n−1) | **VERIFY** against Gowin's EMPU user guide. Each slot has 256 bytes (`master_paddr[7:0]`), which is 64 word registers. |
+| UART0 (APB1) | `0x4000_4000` | Matches Gowin `gw1ns4c.h` (see `mcu_components.md`); output not yet seen (needs a USB-UART dongle) |
+| APB2 extension, slots 1–12 | `0x4000_2400` + 0x100 × (n−1) | Matches Gowin `gw1ns4c.h` (`APB2MASTER1_BASE` = APB2 base + 0x400). Not yet tested on hardware. Each slot has 256 bytes (`master_paddr[7:0]`), which is 64 word registers. |
 | SysTick, NVIC | `0xE000_E000` | Fixed by ARM |
 
 To enable APB2 slot 1, add two defines in `m3_blink/hw/gen_ip.ps1`:
@@ -83,7 +83,7 @@ The EMPU then exposes these ports (names from Gowin's `gowin_empu_top.v`):
 | `master_prdata1[31:0]` | in | Read data |
 | `master_pready1`, `master_pslverr1` | in | Tie to 1 (no wait states) and 0 (no error) |
 
-User interrupts `USER_INT_0..5` (enable `GOWIN_INT0_SUPPORT`) let the peripheral interrupt the CPU. The IRQ numbers need checking (**VERIFY**).
+User interrupts `USER_INT_0..5` (enable `GOWIN_INT0_SUPPORT`) let the peripheral interrupt the CPU. Per Gowin `gw1ns4c.h`, the IRQn values are USER_INT0..5 = 1, 3, 4, 7, 13, 14. They are not consecutive, so use the enum names (full table in `mcu_components.md` §4).
 
 ---
 
@@ -241,7 +241,7 @@ typedef struct {
 
 _Static_assert(offsetof(I2CT_TypeDef, CLK_HZ) == 0x3C, "I2CT register map mismatch");
 
-#define APB2_SLOT(n)   (0x40002400UL + 0x100UL * ((n) - 1))   /* VERIFY */
+#define APB2_SLOT(n)   (0x40002400UL + 0x100UL * ((n) - 1))   /* = APB2MASTERn_BASE in gw1ns4c.h */
 #define I2CT           ((I2CT_TypeDef *) APB2_SLOT(1))
 #define I2CT_ID_VALUE  0x49324354UL
 
@@ -389,6 +389,6 @@ That makes a good closing exercise: participants port P4 to the soft core and co
 ---
 
 ## 13. Open items before teaching
-1. **VERIFY** the APB2 slot base addresses, the `master_prst` polarity, the USER_INT IRQ numbers and the UART0 base. One small firmware test that reads the ID register in each slot settles the first one.
+1. **VERIFY** on hardware: the APB2 slot base (Gowin's header gives `0x4000_2400`), the `master_prst` polarity (no public source shows it, because the EMPU is encrypted) and UART0 output. One small firmware test that reads the ID register in slot 1 settles the first two. The IRQ numbers are now taken from Gowin's header.
 2. Choose `printf` over UART0 or a minimal `uart_puts`. Both need the external USB-UART dongle (pin 8).
 3. Build P1 (blink peripheral) first, end to end, to prove the APB2 path before P4.

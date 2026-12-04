@@ -1,0 +1,12 @@
+# Component descriptor read by tools/socgen.py
+[component]
+type     = "clkgen"
+fourcc   = "CLKG"
+status   = "spec"           # no RTL yet: socgen refuses to place it
+headers  = ["clkgen_regs.h"]
+ctype    = "CLKG_TypeDef"
+irq      = true
+
+[resources]                 # estimate only (4-channel NCO, rough guess), replace after synthesis
+lut = 600
+ff  = 500

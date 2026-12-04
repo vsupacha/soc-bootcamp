@@ -1,0 +1,83 @@
+project:
+  type: website
+  render:                      # เฉพาะหน้าเว็บ: ไฟล์ .md อื่นใน repo (README, skills.md, components/) ไม่ถูก render
+    - index.qmd
+    - content/*.qmd
+
+website:
+  title: "SoC Bootcamp"
+  site-url: https://vsupacha.github.io/soc-bootcamp/
+  repo-url: https://github.com/vsupacha/soc-bootcamp
+  navbar:
+    left:
+      - href: index.qmd
+        text: หน้าแรก
+      - href: content/pbl.qmd
+        text: วิธีเรียน
+      - text: โครงงาน
+        menu:
+          - href: content/p0_first_light.qmd
+            text: "P0 · ไฟดวงแรก"
+          - href: content/p1_rate_register.qmd
+            text: "P1 · อัตราคือรีจิสเตอร์"
+          - href: content/p2_first_peripheral.qmd
+            text: "P2 · peripheral ตัวแรก"
+          - href: content/p3_build_mcu.qmd
+            text: "P3 · MCU ของฉัน"
+          - href: content/p4_clock_uncertainty.qmd
+            text: "P4 · นาฬิกาไม่ตรงกัน"
+          - href: content/p5_chip_tester.qmd
+            text: "P5 · เครื่องทดสอบชิป (Capstone)"
+      - text: ผู้สอน
+        menu:
+          - href: content/instructor_setup.qmd
+            text: เตรียมเครื่องและบอร์ด
+          - href: content/instructor_assessment.qmd
+            text: ตารางเวลาและการประเมิน
+    right:
+      - icon: github
+        href: https://github.com/vsupacha/soc-bootcamp
+  sidebar:
+    style: docked
+    search: true
+    contents:
+      - index.qmd
+      - content/pbl.qmd
+      - section: "โครงงาน"
+        contents:
+          - content/p0_first_light.qmd
+          - content/p1_rate_register.qmd
+          - content/p2_first_peripheral.qmd
+          - content/p3_build_mcu.qmd
+          - content/p4_clock_uncertainty.qmd
+          - content/p5_chip_tester.qmd
+      - section: "สำหรับผู้สอน"
+        contents:
+          - content/instructor_setup.qmd
+          - content/instructor_assessment.qmd
+      - content/references.qmd
+  page-footer:
+    center: "SoC Bootcamp · ภาควิชาวิศวกรรมไฟฟ้าและคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยธรรมศาสตร์"
+
+format:
+  html:
+    theme: cosmo
+    lang: th
+    toc: true
+    toc-title: "ในหน้านี้"
+    code-copy: true
+    number-sections: false
+    smooth-scroll: true
+    mermaid:
+      theme: default
+    mainfont: "Noto Sans Thai"
+    monofont: "JetBrains Mono"
+    include-in-header:
+      text: |
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    css: content/style.css
+
+author: "ผศ.ดร.ศุภชัย วรพจน์พิศุทธิ์"
+date: 2026-12-04
+date-format: long

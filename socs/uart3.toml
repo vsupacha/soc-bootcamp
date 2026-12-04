@@ -1,0 +1,25 @@
+# Custom MCU: Cortex-M3 + 3 extra UARTs (plus the hard UART0 console).
+# All 8 free 3.3 V pins are used, so the console gives up its RX pin (46).
+[soc]
+name    = "uart3"
+clk_hz  = 27000000
+sram_kb = 16
+
+[console]          # hard UART0 (CMSDK), 115200 8N1
+tx = 44
+
+[[periph]]
+type = "uart"
+name = "uart_a"
+pins = { tx = 39, rx = 40 }
+
+[[periph]]
+type = "uart"
+name = "uart_b"
+pins = { tx = 41, rx = 42 }
+
+[[periph]]
+type   = "uart"
+name   = "uart_c"
+pins   = { tx = 43, rx = 46 }
+params = { BAUD = 9600 }      # per-instance reset default; firmware can change it any time

@@ -1,0 +1,33 @@
+# Component descriptor read by tools/socgen.py
+[component]
+type     = "i2ct"
+fourcc   = "I2CT"
+status   = "sim"
+module   = "i2ct_apb"
+rtl      = ["rtl/i2ct_apb.v", "../../i2c_tester/rtl/i2c_tester.v", "../../i2c_tester/rtl/ads1115_model.v"]
+headers  = ["i2ct_regs.h", "fw/i2ct.h"]
+sources  = ["fw/i2ct.c"]
+ctype    = "I2CT_TypeDef"
+selftest = "i2ct_selftest"
+irq      = true
+
+[resources]                 # yowasp-yosys synth_gowin, 2026-12-04 (LUT includes ALU cells)
+lut = 883                   # with MODEL = 1
+ff  = 433
+lut_nomodel = 593           # MODEL = 0
+ff_nomodel  = 301
+
+[params]
+MODEL = 1                   # 1 = include the golden ADS1115 model (self-test needs it)
+
+[[pins]]
+name = "scl"
+dir  = "inout"
+kind = "od"
+pull = "UP"                 # weak internal pull-up; fit 2.2-4.7 kOhm external pull-ups for real chips
+
+[[pins]]
+name = "sda"
+dir  = "inout"
+kind = "od"
+pull = "UP"

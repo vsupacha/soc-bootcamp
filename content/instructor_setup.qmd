@@ -1,0 +1,38 @@
+---
+title: "ผู้สอน: เตรียมเครื่องและบอร์ด"
+---
+
+::: {.instructor-banner}
+**ส่วนของผู้สอน** ขั้นตอนเต็มอยู่ในไฟล์ `skills.md` ของ repo (ใช้เป็น skill ของ Claude ได้ด้วย) หน้านี้สรุปสิ่งที่ต้องทำก่อนวันแรก
+:::
+
+## ก่อนวันแรก (ต่อเครื่อง)
+
+| งาน | ที่มา | เวลาโดยประมาณ |
+|---|---|---|
+| Python 3.11+ และ venv นอก Dropbox (`yowasp-yosys`, `nextpnr-himbaechel-gowin`, `apycula`) | `skills.md` §1 | 10 นาที |
+| Gowin EDA Education (มี `programmer_cli` และ `gw_sh`) | `skills.md` §2, §9 | 20 นาที |
+| ARM GCC (`arm-none-eabi-gcc`) | `skills.md` §9 | 10 นาที |
+| Quarto (เฉพาะผู้สอน ถ้าจะแก้เว็บนี้) | quarto.org | 5 นาที |
+| ตรวจบอร์ด: `programmer_cli` อ่าน ID ได้ | `skills.md` §4 | 2 นาที |
+
+::: {.callout-warning}
+## ไดรเวอร์ USB
+ใช้ **ไดรเวอร์ FTDI เดิมทั้งสอง interface** กับ Gowin `programmer_cli` (ไม่ต้องใช้ Zadig) ถ้าเครื่องไหนเคยเปลี่ยนเป็น WinUSB ให้คืนเป็น FTDI แล้วถอดเสียบบอร์ดใหม่ ถ้า `programmer_cli` ขึ้น "Cable failed to open" ให้ถอดเสียบใหม่
+:::
+
+## สิ่งที่ยังต้องยืนยันบนบอร์ด (ก่อนสอน P2–P3)
+
+| เรื่อง | วิธียืนยัน | สถานะ |
+|---|---|---|
+| ที่อยู่ฐาน APB2 `0x4000_2400` | MCU จาก socgen ไฟกะพริบช้า | รอทดสอบ |
+| ขั้วของ `master_prst` | `SYS->STATUS` บิต 5 | รอทดสอบ |
+| UART0 output บนขา 44 | USB-UART 3.3 V | รอทดสอบ |
+| ADS1115 จริงบนขา 42/43 | P5 เช็กพอยต์ 5.3 | รอทดสอบ |
+
+## ชุดอุปกรณ์ต่อทีม
+
+- Tang Nano 4K + สาย USB-C (ข้อมูล) 1 ชุด
+- USB-UART 3.3 V 1 ตัว, สายจัมเปอร์ตัวเมีย-ตัวเมีย 10 เส้น
+- ADS1115 module 1 ตัว, ตัวต้านทาน 4.7 kΩ 2 ตัว
+- ออสซิลโลสโคปหรือ logic analyzer ใช้ร่วมกันทั้งห้อง (P1, P5)

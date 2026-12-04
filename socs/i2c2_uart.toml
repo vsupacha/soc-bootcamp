@@ -1,0 +1,23 @@
+# Custom MCU: Cortex-M3 + 2 I2C testers (golden ADS1115 model inside) + 1 UART.
+[soc]
+name    = "i2c2_uart"
+clk_hz  = 27000000
+sram_kb = 16
+
+[console]
+tx = 44
+
+[[periph]]
+type = "i2ct"
+name = "i2c_a"
+pins = { scl = 42, sda = 43 }
+
+[[periph]]
+type = "i2ct"
+name = "i2c_b"
+pins = { scl = 39, sda = 40 }
+
+[[periph]]
+type = "uart"
+name = "uart_a"
+pins = { tx = 41, rx = 46 }

@@ -1,0 +1,25 @@
+/* ปรับขนาดให้อ่านภาษาไทยสบายขึ้น (ชุดเดียวกับ aiot-for-beginners) */
+body { line-height: 1.75; }
+code, pre { font-size: 0.9em; }
+.callout-title-container { font-weight: 600; }
+.sourceCode { border-radius: 6px; }
+
+/* ป้ายระบุว่าเป็นเนื้อหาของผู้สอน */
+.instructor-banner {
+  border-left: 6px solid #b9770e;
+  background: rgba(241, 196, 15, 0.14);
+  padding: 0.6rem 1rem;
+  margin: 1rem 0 1.5rem;
+  border-radius: 4px;
+}
+.instructor-banner p { margin: 0; }
+
+/* การ์ดสรุปโครงงาน */
+.project-card {
+  border: 1px solid #dee2e6;
+  border-left: 6px solid #2780e3;
+  border-radius: 6px;
+  padding: 0.8rem 1.2rem;
+  margin: 0.5rem 0 1.5rem;
+}
+.project-card p { margin: 0.2rem 0; }

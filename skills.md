@@ -1,6 +1,6 @@
 ---
 name: tang-nano-4k-open-flow
-description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, and the I2C timing tester with a golden ADS1115 model (i2c_tester). Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
+description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), and building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware). Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
 ---
 
 # Tang Nano 4K: open-source FPGA flow setup (Windows)
@@ -286,6 +286,143 @@ Lab points:
 - **Self-calibration:** with the model's tvd at 0, the first passing sample point (5 cycles) is the tester's own latency. Subtract it from every measurement.
 - **Resolution:** one step is 37 ns at 27 MHz. That's fine for tVD (spec ~900 ns) but coarse for setup (spec ~100 ns). For finer steps, run the tester from a PLL clock.
 - **Real chip:** open-drain pins in a 3.3 V bank, external pull-ups, and a scope check of the rise time first. See `i2c_tester/README.md`.
+
+## 11. HW/SW co-design of a tester (`components/`)
+
+A tester is built from **five parts that are designed together**. The register map is the contract between the hardware half and the software half:
+
+```
+datasheet limit (ns) ─► C test firmware ─► C driver ─► register map ─► APB wrapper ─► tester core ─► pins ─► chip
+                         (sweep, stats)    (ns→cycles)   (*_regs.h)     (generated)    (cycle-exact)
+                                                                                         └─► golden model (lab)
+```
+
+The draft components are in `components/`. Each folder has a README (purpose, tunable parameters, register map, test recipes, C API) and a `*_regs.h`. Read `components/README.md` first: it has the slot map, the common register layout, and the pin budget.
+
+### 11.1 Split the work: what goes in hardware, what goes in C
+
+| Put it in **hardware** (FPGA) when… | Put it in **C** (Cortex-M3) when… |
+|---|---|
+| It must happen on an exact clock cycle: edges, sample points, delays | It happens once per transfer or per run: sequencing, sweeps |
+| It runs at bit rate: shifting, per-bit compare, error counting | It needs maths: ns→cycles, ppm, mean and jitter, pass windows |
+| It must not miss a one-cycle event: sticky flags, counters | It's a decision or a report: PASS/FAIL tables, UART printout |
+
+Rule of thumb: **hardware makes and measures timing; C chooses the timing and judges the result.** Every timing number the C code might want to change becomes a register (in cycles), never a Verilog constant.
+
+### 11.2 The co-design loop (one component)
+
+| Step | Artefact | Check before moving on |
+|---|---|---|
+| 1. Requirement | One line per timing parameter, in ns, from the datasheet | Each parameter names a sweep direction and a pass criterion |
+| 2. Register map | README table in `components/NN_*/` | Common layout: ID 0x00, CTRL 0x04, STATUS 0x08, VERSION 0x38, CLK_HZ 0x3C. One knob per register. Safe reset values. |
+| 3. C header | `*_regs.h` | It compiles, and the `_Static_assert` offsets pass (command below) |
+| 4. Core + golden model RTL | `rtl/*.v`, `sim/tb.v` | Simulation sweeps recover the model's known timing (self-calibration) |
+| 5. APB wrapper | `rtl/*_apb.v` | APB testbench: write/read every register, W1C, GO self-clears |
+| 6. Integration | `gen_ip.ps1` features, `top.v` slot wiring, `.cst` pins | `run.ps1 -Step hw` builds. The pins are in the 3.3 V bank. |
+| 7. Driver + test firmware | `fw/*.c` | First action: read the ID. Then a loopback or model test must PASS. |
+| 8. Hardware run | `run.ps1`, then UART0 log | Results match the step 4 simulation, then a real chip |
+
+Compile-check every header (from `components/`, after section 9's GCC is on PATH):
+```powershell
+foreach ($h in Get-ChildItem -Recurse -Filter *_regs.h) { arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -std=c11 -Wall -fsyntax-only -I include -x c $h.FullName; if ($?) { "OK  $($h.Name)" } }
+```
+
+Enable APB2 slots in `m3_blink/hw/gen_ip.ps1` (one `GOWIN_APB2_Mn_SUPPORT` per slot used):
+```powershell
+$features = @('GOWIN_GPIO_SUPPORT','GOWIN_UART0_SUPPORT','GOWIN_APB2_SUPPORT','GOWIN_APB2_M1_SUPPORT','GOWIN_APB2_M4_SUPPORT')
+```
+
+### 11.3 Build order for the bootcamp
+
+1. **`01_sys` first** (lab P0). It proves the bus: the slot base, read/write, byte lanes, the reset polarity and the interrupt path. It has no timing logic, so a failure can only be the bus.
+2. **`02_clkgen` + `06_tcap`**: something to make clocks wrong on purpose, and something to measure them. Each checks the other (M1 in `06_tcap`).
+3. **A protocol tester**: `03_uart_tester` (two clocks), then `04_i2c_tester` (ADS1115) and `05_spi_tester` (offset).
+
+### 11.4 Prompt template for Claude
+
+```text
+Component: components/04_i2c_tester (read its README.md and i2ct_regs.h first).
+Goal: <one timing parameter to test, e.g. "measure ADS1115 tVD;DAT in fast mode">.
+Hardware: write rtl/i2ct_apb.v that wraps rtl/i2c_tester.v exactly as the register map says
+  (writes only on psel&penable&pwrite, W1C on STATUS[1], GO self-clears, reset values from the table).
+  Testbench sim/tb_apb.v with APB write/read tasks; check every register's reset value.
+Software: write fw/i2ct.c with i2ct_init() (ID check), i2ct_set_timing_ns() (ns->cycles via CLK_HZ),
+  and a sweep that prints one '.'/'#' row per setting over UART0.
+Do not change the register map. If you think it must change, stop and say why.
+```
+
+### 11.5 Review checklist (participants check what Claude generated)
+
+- [ ] The register offsets in the RTL `case` and in `*_regs.h` match the README table (the `_Static_assert`s catch the C side).
+- [ ] No timing constant in the RTL that is a register in the README.
+- [ ] Every C timing value is in ns and converted with `CLK_HZ`. No hard-coded 27 MHz.
+- [ ] The driver checks the ID before anything else, and every wait loop has a timeout.
+- [ ] A golden-model or loopback test runs before any real-chip test.
+- [ ] Injected faults are caught: `03_uart_tester` U2, or model knobs set out of spec. This **tests the tester**.
+
+### 11.6 Debug ladder (stop at the first step that fails)
+
+| Symptom | Likely cause | Check |
+|---|---|---|
+| ID reads 0 or bus fault | Wrong slot or base, slot not enabled in `gen_ip.ps1`, `psel` not wired | `01_sys` T1 (scan slots 1–12) |
+| ID OK, SCRATCH wrong after reset | `master_prst` polarity | `01_sys` T2 |
+| DONE never sets | GO not self-clearing, the core clock isn't running, or BUSY stuck | Simulation with the same register writes. Read STATUS. |
+| Loopback fails at 0 ppm | Checker or pattern bug | Injection test (U2) |
+| Real chip fails everywhere | Pins, pull-ups, voltage bank, address | Scope, `06_tcap` on SCL/SDA, TARGET address |
+
+## 12. Build your own MCU from components (`tools/socgen.py`)
+
+Components in `components/` are **generic**: each one can appear several times, and the generator decides its APB2 slot, address, pins and IRQ bit. You describe the MCU you want in a small manifest, and socgen produces the hardware, address map, BSP and firmware.
+
+**1. Write a manifest** (`socs/my_mcu.toml`). Examples: `socs/uart3.toml` (3 UARTs) and `socs/i2c2_uart.toml` (2 I2C testers + UART).
+```toml
+[soc]
+name = "my_mcu"
+[console]                     # hard UART0 (115200 8N1) on a 3.3 V pin
+tx = 44
+[[periph]]
+type = "uart"                 # folder components/*/component.toml with type = "uart"
+name = "uart_a"
+pins = { tx = 39, rx = 40 }   # leave out a pin = internal use only
+[[periph]]
+type = "i2ct"
+name = "i2c_a"
+pins = { scl = 42, sda = 43 }
+params = { MODEL = 1 }        # keep the golden ADS1115 model (needed by the self-test)
+```
+
+**2. Check it.** Run from `fpga-bootcamp\`. This prints the slot/address/pin table and the LUT/FF estimate, or a list of errors:
+```powershell
+python tools\socgen.py socs\my_mcu.toml --check
+```
+
+**3. Generate.** This writes `soc_builds\my_mcu\`: `hw\` (top, cst, sdc, tcl, IP features), `fw\bsp\` (`soc.h`, `soc.c`, drivers) and `fw\main.c`:
+```powershell
+python tools\socgen.py socs\my_mcu.toml
+```
+
+**4. Build and program.** This regenerates the EMPU IP with the right APB2 slots, runs gw_sh, builds the firmware and flashes both:
+```powershell
+.\soc_builds\my_mcu\run.ps1
+```
+Add `-NoProgram` to build only, or `-Step fw` after changing only C code.
+
+**5. Read the result.** The LED **blinks slowly (1 Hz)** when every peripheral answered with the right ID and slot and passed its self-test. It **blinks fast (5 Hz)** when something failed. A dongle on the console pin shows the table:
+```
+SoC my_mcu: slot base     ID       INFO     self-test
+  s1  40002400 53595330 01000001 PASS sys
+  s2  40002500 55415254 01000002 PASS uart_a
+```
+
+**Using the peripherals in your code.** `soc.h` gives one pointer per instance, so `uartx_putc(UART_A, 'x')`, `i2ct_read_reg(I2C_A, 0x48, 1, 0x8583, &v)`, and the arrays `soc_uart[]` / `soc_i2ct[]` work for loops over all instances. Interrupts from any slot arrive on USER_INT0 (IRQn 1); read `SYS->IRQ_PENDING` to find the slot.
+
+**Limits to plan around** (details: `components/GENERIC_SOC.md`):
+- Only 8 free 3.3 V pins (10, 39–44, 46), so pins usually run out before logic does.
+- At most 11 user peripherals (12 APB2 slots; slot 1 is `sys`).
+- About 75 % logic packing with 2 I2C testers + 1 UART. `MODEL = 0` saves about 290 LUTs per I2C tester.
+- 27 MHz is met with margin (Fmax 40 MHz). A faster PLL clock needs the I2C tester pipelined.
+
+**Adding a new component type**: create a folder with RTL that has the standard APB slave ports, `INST`/`SLOT`/`CLK_HZ` parameters and an `irq`; a `*_regs.h` without addresses; a driver that takes the instance pointer; a no-wiring self-test; and a `component.toml`. The rules are in `components/README.md`. Simulate it in `components/sim/tb_apb.v` first.
 
 ## Notes for instructors
 

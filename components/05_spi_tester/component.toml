@@ -1,0 +1,12 @@
+# Component descriptor read by tools/socgen.py
+[component]
+type     = "spit"
+fourcc   = "SPIT"
+status   = "spec"           # no RTL yet: socgen refuses to place it
+headers  = ["spit_regs.h"]
+ctype    = "SPIT_TypeDef"
+irq      = true
+
+[resources]                 # estimate only (guess from i2ct), replace after synthesis
+lut = 700
+ff  = 450

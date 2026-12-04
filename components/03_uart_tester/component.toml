@@ -1,0 +1,32 @@
+# Component descriptor read by tools/socgen.py
+[component]
+type     = "uart"
+fourcc   = "UART"
+status   = "sim"
+module   = "uart_apb"
+rtl      = ["rtl/uart_apb.v"]
+headers  = ["uartx_regs.h", "fw/uartx.h"]
+sources  = ["fw/uartx.c"]
+ctype    = "UARTX_TypeDef"
+selftest = "uartx_selftest"
+irq      = true
+
+[resources]                 # yowasp-yosys synth_gowin, 2026-12-04 (LUT includes ALU cells)
+lut = 336
+ff  = 312
+
+[params]                    # Verilog parameters a SoC manifest may override
+BAUD = 115200
+
+# Pins: kind "pp" = push-pull, "od" = open-drain (module has <pin>_low out + <pin>_in in).
+# A pin left out of the manifest is not connected: outputs dangle, inputs read idle (1).
+[[pins]]
+name = "tx"
+dir  = "out"
+kind = "pp"
+
+[[pins]]
+name = "rx"
+dir  = "in"
+kind = "pp"
+pull = "UP"

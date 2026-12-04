@@ -1,0 +1,12 @@
+# Component descriptor read by tools/socgen.py
+[component]
+type     = "tcap"
+fourcc   = "TCAP"
+status   = "spec"           # no RTL yet: socgen refuses to place it
+headers  = ["tcap_regs.h"]
+ctype    = "TCAP_TypeDef"
+irq      = true
+
+[resources]                 # estimate only (guess), replace after synthesis
+lut = 500
+ff  = 450

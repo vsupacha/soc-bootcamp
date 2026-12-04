@@ -1,0 +1,22 @@
+# Deliberately broken: shows what socgen's checks catch.
+[soc]
+name = "too_many_pins"
+
+[console]
+tx = 44
+rx = 46
+
+[[periph]]
+type = "uart"
+pins = { tx = 39, rx = 40 }
+
+[[periph]]
+type = "uart"
+pins = { tx = 41, rx = 40 }    # 40 used twice
+
+[[periph]]
+type = "uart"
+pins = { tx = 30, rx = 9 }     # 2.5 V bank without io override; 9 is DONE
+
+[[periph]]
+type = "clkgen"                # spec only, no RTL yet

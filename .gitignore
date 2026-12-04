@@ -16,3 +16,14 @@ m3_blink/hw/ip/
 *.elf
 *.bin
 *.map
+# socgen output (regenerate with tools/socgen.py)
+soc_builds/
+
+# Quarto output
+_site/
+.quarto/
+
+/.quarto/
+**/*.quarto_ipynb
+content/*.html
+*_files/
