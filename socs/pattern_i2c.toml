@@ -1,0 +1,23 @@
+# S5 full-custom tester: Cortex-M3 + vector engine (bit-pattern stimulus/record) + I2C tester + UART.
+[soc]
+name    = "pattern_i2c"
+clk_hz  = 27000000
+sram_kb = 16                # M3 SRAM 8 BSRAM + pattern memories 2 = 10 of 10
+
+[console]
+tx = 44
+
+[[periph]]
+type = "pattern"
+name = "pat"
+pins = { ch0 = 41, ch1 = 42 }
+
+[[periph]]
+type = "i2ct"
+name = "i2c_a"
+pins = { scl = 39, sda = 40 }
+
+[[periph]]
+type = "uart"
+name = "uart_a"
+pins = { tx = 43, rx = 46 }

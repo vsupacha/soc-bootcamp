@@ -1,0 +1,63 @@
+---
+title: "S3 · ยืนยัน SoC ที่ปรับแต่งเอง: hello, world"
+subtitle: "core + UART ที่เราออกแบบเองบน APB2: ออกแบบระดับบล็อก แล้วให้ Claude สร้างรายละเอียด"
+---
+
+::: {.project-card}
+**ยืนยัน:** SoC ที่มี peripheral ของเราเอง (UART บน APB2) ทำงานได้จริง และตอบสองคำถามที่ยังไม่มีใครยืนยัน: ที่อยู่ฐาน APB2 และขั้วของ `master_prst`
+**ผลงาน:** ข้อความ `hello, world` ออกจาก **UART ของเรา** (ไม่ใช่ UART0 ของผู้ผลิต) อ่านได้ด้วย USB-UART
+**เข้าใจ:** การออกแบบระดับบล็อก: register map, APB wrapper, ไดรเวอร์, self-test
+**เวลา:** ~5 ชม. · **สถานะ:** simulation ผ่าน, build ถึง bitstream ได้, **ยังไม่ยืนยันบนบอร์ด (ทีมแรกที่ทำได้คือผู้ค้นพบ)** · **ไฟล์:** `socs/hello_uart.toml`, `components/01_sys/`, `components/03_uart_tester/`, `skills.md` §11–12
+:::
+
+## คำถามขับเคลื่อน
+UART0 ใน M3 มีอยู่แล้ว ทำไมต้องสร้างเอง? เพราะ UART0 ใช้ตัวหารจำนวนเต็ม (115 200 คลาด **+0.16 %**) และ **ปรับจังหวะไม่ได้** ส่วนเครื่องทดสอบต้องเปลี่ยน baud rate จุดสุ่ม และความยาวเฟรมได้จากโค้ด **เราจะเพิ่มบล็อกของเราเข้าไปใน SoC ให้ CPU มองเห็นได้อย่างไร**
+
+```{mermaid}
+flowchart LR
+    S["สเปกของทีม<br/>register map + เงื่อนไขทดสอบ"] --> C["Claude สร้าง<br/>RTL + ไดรเวอร์ + self-test"]
+    C --> R["ทีมตรวจ<br/>checklist §11.5 + simulation"]
+    R -->|ผ่าน| M["manifest<br/>socs/hello_uart.toml"]
+    M --> G["socgen: ที่อยู่ → HW → BSP → เฟิร์มแวร์"]
+    G --> B["บอร์ด: hello, world"]
+    R -->|ไม่ผ่าน| S
+```
+
+## งานร่วมกับ Claude (skills.md §11–12)
+ทีมเขียนสเปกก่อน แล้วจึงสั่ง ตัวอย่าง prompt (ตามแม่แบบ §11.4)
+
+```text
+ใช้ skills.md §11–12 และ components/03_uart_tester เป็นต้นแบบ
+สเปก: UART หนึ่งช่อง ขา tx=41 rx=42, baud เริ่มต้น 115200, register map ตามตารางที่แนบ
+1) socgen --check socs/hello_uart.toml แล้วสรุป slot/ที่อยู่/ขา
+2) เพิ่มใน main.c: หลัง self-test ให้ uartx_puts(UART_A, "hello, world\r\n") ทุก 1 วินาที
+3) build ด้วย run.ps1 -NoProgram รายงาน LUT/FF/CLS เทียบค่าประมาณ
+ห้ามแก้ register map ถ้าจำเป็นให้หยุดแล้วอธิบาย
+```
+
+## เป้าหมายการเรียนรู้
+- จังหวะ APB (setup → access) และกฎ register map: ID ที่ 0x00, GO ล้างตัวเอง, W1C, ค่า reset ปลอดภัย, `INFO` บอก slot
+- ส่วนประกอบแบบ generic: ไม่มีที่อยู่ในตัว ไดรเวอร์รับ pointer ของ instance
+- ขั้นตอน socgen: manifest → ตรวจ → จัดที่อยู่ → `soc_top.v` + `.cst` → `soc.h` → เฟิร์มแวร์
+- ทดสอบตัวทดสอบ: self-test แบบ loopback ภายในก่อนต่อสายจริง
+
+## เช็กพอยต์
+| # | งาน | หลักฐาน |
+|---|---|---|
+| 3.1 | อ่าน register map ของ `03_uart_tester` แล้วอธิบายทุกรีจิสเตอร์ | สรุปหนึ่งหน้า |
+| 3.2 | `components/sim/tb_apb.v`: SYS ID, byte lane, UART loopback | ผล simulation 0 error |
+| 3.3 | `socgen --check` + manifest ผิดโดยตั้งใจ 2 แบบ (ชนขา, ขา 1.8 V) | error + คำอธิบาย |
+| 3.4 | build + โปรแกรม | **ไฟกะพริบช้า** = APB2 base ถูก + self-test ผ่าน |
+| 3.5 | `hello, world` จาก UART_A (ขา 41) ไปยัง USB-UART | ภาพหน้าจอเทอร์มินัล |
+| 3.6 | อ่าน `SYS->STATUS` บิต 5 แล้วสรุปขั้วของ `master_prst` | ข้อความจาก console |
+
+## เลือกเองได้
+- เพิ่มรีจิสเตอร์ใหม่ 1 ตัวใน UART (เช่น ตัวนับไบต์ที่ส่ง) โดยเขียนแถว register map เองก่อน
+- ใช้ UART สองช่องคุยกันผ่านสายจัมเปอร์ (`socs/uart3.toml`)
+
+## วิพากษ์และแก้ไข
+- สลับ RTL ที่ Claude สร้างกับทีมข้าง ๆ หา bug ด้วย checklist §11.5 อย่างน้อย 1 จุด หรือพิสูจน์ว่าไม่มี
+
+## สะท้อนคิด
+1. ถ้าไฟกะพริบเร็ว (self-test ล้ม) ไล่หาสาเหตุตามลำดับ debug ladder §11.6 อย่างไร
+2. ส่วนไหนของบล็อกที่ทีมต้องคิดเอง และส่วนไหนที่ยกให้ Claude ได้อย่างปลอดภัย

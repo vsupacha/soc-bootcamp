@@ -23,6 +23,14 @@ int uartx_putc(UARTX_TypeDef *u, uint8_t c, uint32_t spins)
     return 0;
 }
 
+/* Send a C string; returns the number of characters that timed out (0 = all sent). */
+int uartx_puts(UARTX_TypeDef *u, const char *s)
+{
+    int lost = 0;
+    while (*s) if (uartx_putc(u, (uint8_t)*s++, 200000)) lost++;
+    return lost;
+}
+
 int uartx_getc(UARTX_TypeDef *u, uint32_t spins)
 {
     while (!(u->STATUS & UARTX_ST_RX_VALID)) if (spins-- == 0) return -1;

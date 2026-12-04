@@ -1,0 +1,14 @@
+# S3 "hello, world": Cortex-M3 + one custom UART on APB2 (the smallest customized SoC).
+[soc]
+name    = "hello_uart"
+clk_hz  = 27000000
+sram_kb = 16
+
+[console]
+tx = 44
+
+[[periph]]
+type = "uart"
+name = "uart_a"
+pins = { tx = 41, rx = 42 }
+params = { BAUD = 115200 }

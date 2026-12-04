@@ -24,6 +24,7 @@ TEMPL = Path(__file__).resolve().parent / 'socgen_templates'
 
 APB2_BASE, SLOT_SPAN, MAX_SLOTS = 0x40002400, 0x100, 12
 DEVICE = dict(lut=4608, ff=3456)                         # GW1NSR-4C
+DEVICE_BSRAM = 10                                        # 18 Kbit block RAMs
 EMPU_FIXED = dict(lut=60, ff=40)                         # reset sync, IRQ OR, glue (estimate)
 BUDGET = 0.80                                            # leave room for routing
 
@@ -134,7 +135,16 @@ def check(man, comps):
         it['lut'] = r['lut_nomodel'] if nomodel else r.get('lut', 0)
         it['ff'] = r['ff_nomodel'] if nomodel else r.get('ff', 0)
         lut += it['lut']; ff += it['ff']
-    res = dict(lut=lut, ff=ff)
+    # block RAM: the M3 SRAM uses sram_kb/2 BSRAMs (2 KB each), peripherals declare theirs
+    kb = soc.get('sram_kb', 16)
+    if kb not in (2, 4, 8, 16):
+        errs.append(f"sram_kb = {kb}: must be 2, 4, 8 or 16")
+        kb = 16
+    bsram = kb // 2 + sum(comps[it['type']]['resources'].get('bsram', 0) for it in insts)
+    if bsram > DEVICE_BSRAM:
+        errs.append(f"BSRAM {bsram} > device {DEVICE_BSRAM} (M3 SRAM {kb} KB uses {kb // 2}; "
+                    f"lower [soc] sram_kb or remove a memory-hungry peripheral)")
+    res = dict(lut=lut, ff=ff, bsram=bsram)
     for k in ('lut', 'ff'):
         frac = res[k] / DEVICE[k]
         if frac > 1.0:
@@ -377,7 +387,7 @@ def report(man, comps, insts, con, res, warns):
         L.append(f"| {it['slot']} | `0x{it['base']:08X}` | {it['macro']} | {it['type']} | {pins} | {it['lut']} | {it['ff']} |")
     L += ['', f"Console (hard UART0): " + ', '.join(f'{k}={v}' for k, v in con.items()),
           f"Resources (estimate incl. glue): LUT {res['lut']}/{DEVICE['lut']} ({res['lut']/DEVICE['lut']:.0%}), "
-          f"FF {res['ff']}/{DEVICE['ff']} ({res['ff']/DEVICE['ff']:.0%})", '',
+          f"FF {res['ff']}/{DEVICE['ff']} ({res['ff']/DEVICE['ff']:.0%}), BSRAM {res['bsram']}/{DEVICE_BSRAM}", '',
           'Interrupts: every peripheral IRQ -> SYS->IRQ_PENDING[slot] -> USER_INT0 (IRQn 1).', '']
     if warns:
         L += ['Warnings:'] + [f'- {w}' for w in warns]

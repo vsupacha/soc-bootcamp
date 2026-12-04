@@ -1,0 +1,18 @@
+# Expected to FAIL: two vector engines need 2 x 2 BSRAM, the M3 at 16 KB already uses 8 of 10.
+[soc]
+name    = "bsram_overflow"
+clk_hz  = 27000000
+sram_kb = 16
+
+[console]
+tx = 44
+
+[[periph]]
+type = "pattern"
+name = "pat_a"
+pins = { ch0 = 39, ch1 = 40 }
+
+[[periph]]
+type = "pattern"
+name = "pat_b"
+pins = { ch0 = 41, ch1 = 42 }

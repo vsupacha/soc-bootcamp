@@ -1,53 +1,59 @@
 ---
 title: "SoC Bootcamp"
-subtitle: "สร้าง MCU ของตัวเองบน FPGA แล้วใช้มันเป็นเครื่องทดสอบชิปจริง: Sipeed Tang Nano 4K (Cortex-M3 + FPGA) ทำงานร่วมกับ Claude"
+subtitle: "ใช้ AI (Claude + skills.md) ช่วยสร้าง SoC ของเราเองบน FPGA ให้เป็นเครื่องทดสอบและยืนยันการทำงานของการสื่อสารอนุกรม: Sipeed Tang Nano 4K (Cortex-M3 + FPGA)"
 ---
 
 ## ภาพรวม
 
-ใน bootcamp นี้ผู้เรียน **ไม่ได้เรียนไวยากรณ์ Verilog ทีละบท** แต่เรียนผ่าน **โครงงาน 6 ชิ้น** ที่ต่อยอดกันจนได้ผลงานจริงหนึ่งชิ้น
+ใน bootcamp นี้ผู้เรียน **ไม่ได้เรียนไวยากรณ์ Verilog ทีละบท** แต่เรียนการ **ใช้ AI ช่วยสร้างชิป** อย่างเป็นขั้นตอน ทุกขั้นมีสิ่งที่ต้อง **ยืนยัน (confirm)** ด้วยหลักฐานจริงก่อนไปขั้นถัดไป จนได้ SoC ที่ทีมออกแบบเองและใช้ทดสอบชิปจริงได้
 
-> **คำถามหลักของทั้ง bootcamp:** *เราจะสร้าง MCU ของเราเอง แล้วใช้มันพิสูจน์ได้อย่างไรว่าชิป ADS1115 ทำงานตามจังหวะเวลา (timing) ที่ datasheet บอก?*
+> **คำถามหลักของทั้ง bootcamp:** *เราจะใช้ AI สร้าง SoC เฉพาะงานของเราเองอย่างเป็นระบบได้อย่างไร แล้วใช้มันพิสูจน์ว่าชิปที่สื่อสารแบบอนุกรม (UART, I2C) ทำงานถูกต้องตามสเปก?*
 
 แนวคิดที่ใช้ตลอดทาง
 
-- **SoC = CPU + bus + peripheral ที่เราออกแบบเอง** บอร์ดมี Cortex-M3 แบบ hard core อยู่แล้ว เราเพิ่ม peripheral ของเราในเนื้อ FPGA และต่อเข้ากับ bus APB2
-- **"อัตราคือรีจิสเตอร์" (the rate is a register)** ค่าเวลาทุกค่า เช่น baud rate, จังหวะ SCL, จุดสุ่มอ่านข้อมูล เป็นรีจิสเตอร์ที่โค้ด C เขียนได้ เราจึงกวาดค่า (sweep) หาขอบเขตการทำงานได้โดยไม่ต้อง build ใหม่
-- **ออกแบบระดับบล็อก ให้ Claude ช่วยเขียนรายละเอียด** ผู้เรียนเขียน register map และเงื่อนไขทดสอบ Claude สร้าง RTL และไดรเวอร์ ผู้เรียนตรวจด้วย checklist และการจำลอง (simulation)
+- **`skills.md` คือคู่มือที่ AI อ่านได้** คู่มือเดียวกันใช้ทั้งคนและ Claude: ติดตั้งเครื่องมือ, build, ตรวจหลักฐาน, กฎการออกแบบ, แม่แบบ prompt และ checklist ทีมที่ใช้มันจนคล่องจะทำซ้ำ (automate) การสร้าง SoC ได้
+- **มนุษย์เขียนสเปกและตัดสิน AI เขียนรายละเอียด** ทีมเขียน register map เงื่อนไขทดสอบ และ manifest ของชิป Claude สร้าง RTL ไดรเวอร์และสคริปต์ ทีมยืนยันด้วย simulation และบอร์ด
+- **"อัตราคือรีจิสเตอร์"** ค่าเวลาทุกค่า (baud rate, จังหวะ SCL, จุดสุ่มอ่าน) เป็นรีจิสเตอร์ที่โค้ด C เขียนได้ จึงกวาดค่าหาขอบเขตได้โดยไม่ build ใหม่
+- **สัญญาณคือข้อมูล** ในขั้นสุดท้าย ลำดับบิตของบัสอนุกรมถูกเขียนเป็น vector (ทุก step = หนึ่งจุดสุ่ม) ให้ฮาร์ดแวร์เล่น บันทึก และเปรียบเทียบ
+
+## 5 ขั้นสู่ชิปทดสอบ
 
 ```{mermaid}
 flowchart LR
-    subgraph sw["Cortex-M3 (C)"]
-    F["เฟิร์มแวร์ทดสอบ<br/>กวาดค่า + สรุปผล"] --> D["ไดรเวอร์<br/>ns → cycles"]
-    end
-    subgraph hw["FPGA fabric (Verilog)"]
-    W["APB wrapper"] --> T["tester core<br/>สร้าง/วัดจังหวะเวลา"]
-    T --> M["golden model<br/>(ชิปจำลอง)"]
-    end
-    D -- "register map<br/>APB2 @ 0x4000_2400" --> W
-    T -- "SCL / SDA" --> C["ชิปจริง<br/>ADS1115"]
+    S1["S1 เครื่องมือ<br/>logic blink"] --> S2["S2 SoC พื้นฐาน<br/>blink จาก C"]
+    S2 --> S3["S3 SoC ปรับแต่ง<br/>hello, world"]
+    S3 --> S4["S4 peripheral<br/>ปรับค่าได้"]
+    S4 --> S5["S5 ชิปของเราเอง<br/>เครื่องทดสอบ"]
 ```
 
-## แผนที่โครงงาน
+| ขั้น | ยืนยันอะไร | ผลงาน | เข้าใจอะไร |
+|---|---|---|---|
+| [S1 · เครื่องมือ](content/s1_dev_tools.qmd) | เครื่องมือ HW / SW / tester | **logic blink** (วงจรล้วน) + ตาราง ppm | แหล่งนาฬิกาและการสร้างลอจิก |
+| [S2 · สถาปัตยกรรม SoC](content/s2_soc_arch.qmd) | core / bus / memory / peripheral I/O | **blink** จาก C บน Cortex-M3 | สถาปัตยกรรม SoC และ memory map |
+| [S3 · SoC ปรับแต่ง](content/s3_custom_uart.qmd) | core + UART ของเราบน APB2 | **hello, world** จาก UART ของเรา | การออกแบบระดับบล็อก |
+| [S4 · peripheral ไม่แน่นอน](content/s4_tunable.qmd) | core + peripheral ที่ปรับค่าได้ | แผนภาพ **shmoo** | ความไม่แน่นอนของนาฬิกาและการตอบสนอง |
+| [S5 · ชิปของเราเอง](content/s5_custom_chip.qmd) | SoC เฉพาะงานทั้งชุด + vector engine | **รายงานทดสอบ ADS1115** + demo day | functional test / validation ของการสื่อสารอนุกรม |
 
-| โครงงาน | คำถามขับเคลื่อน | ผลงานที่ต้องส่ง |
-|---|---|---|
-| [P0 · ไฟดวงแรก](content/p0_first_light.qmd) | เครื่องของฉันพร้อมสร้างฮาร์ดแวร์หรือยัง | LED กะพริบ 2 Hz ทั้งจาก FPGA และจาก Cortex-M3 |
-| [P1 · อัตราคือรีจิสเตอร์](content/p1_rate_register.qmd) | ทำไม baud rate เดียวกันจึงคลาดเคลื่อนไม่เท่ากัน | ตารางเปรียบเทียบ divider กับ NCO หน่วยเป็น ppm |
-| [P2 · peripheral ตัวแรก](content/p2_first_peripheral.qmd) | CPU "มองเห็น" วงจรที่เราสร้างได้อย่างไร | peripheral `sys` บน APB2 ที่ C อ่าน ID ได้ และคำตอบเรื่องขั้วของ reset |
-| [P3 · MCU ของฉัน](content/p3_build_mcu.qmd) | ถ้าออกแบบ MCU ได้เอง เราจะใส่อะไรบ้าง | MCU ที่ทีมเลือกส่วนประกอบเอง ผ่าน self-test (ไฟกะพริบช้า) |
-| [P4 · นาฬิกาไม่ตรงกัน](content/p4_clock_uncertainty.qmd) | UART ทนนาฬิกาเพี้ยนได้แค่ไหน | แผนภาพ shmoo (ppm × จุดสุ่ม) พร้อมเทียบทฤษฎี |
-| [P5 · เครื่องทดสอบชิป](content/p5_chip_tester.qmd) | ADS1115 ตัวนี้ผ่านสเปก tVD หรือไม่ | รายงานผลทดสอบ + สาธิตต่อหน้ากรรมการ (demo day) |
+```{mermaid}
+flowchart LR
+    subgraph ai["ทีม + Claude (skills.md)"]
+    SP["สเปก<br/>register map / manifest / vector"] --> GEN["Claude สร้าง<br/>RTL · ไดรเวอร์ · สคริปต์"]
+    GEN --> CHK["ยืนยัน<br/>checklist · simulation · บอร์ด"]
+    CHK -->|แก้| SP
+    end
+    CHK --> SOC["SoC ของทีม<br/>Cortex-M3 + APB2 peripherals"]
+    SOC -- "UART / I2C" --> DUT["ชิปที่ทดสอบ<br/>ADS1115 ฯลฯ"]
+```
 
 ::: {.callout-note}
 ## สถานะเนื้อหา (2026-12-04)
-หน้านี้เป็น **โครงร่าง (outline)** ของ bootcamp ทุกโครงงานมีคำถามขับเคลื่อน เช็กพอยต์ และเกณฑ์ประเมินแล้ว เนื้อหาละเอียดทีละขั้นจะเติมตามลำดับ
-โค้ดและเครื่องมือของ P0, P1, P3 และ golden model ของ P5 **ทดสอบบนบอร์ดหรือในการจำลองแล้ว** ส่วน P2 รอยืนยันบนบอร์ด (ดู [ผู้สอน](content/instructor_setup.qmd))
+หน้านี้เป็น **โครงร่าง (outline)** ทุกขั้นมีคำถามขับเคลื่อน เช็กพอยต์ และเกณฑ์ประเมินแล้ว เนื้อหาละเอียดจะเติมตามลำดับ
+S1–S2 **ทดสอบบนบอร์ดแล้ว** S3–S5 ผ่าน simulation และ build ถึง bitstream แล้ว แต่ **ยังไม่ยืนยันบนบอร์ด** (ดู [ผู้สอน](content/instructor_setup.qmd))
 :::
 
 ## ที่ต้องมี
 
 - บอร์ด **Sipeed Tang Nano 4K** และสาย USB-C ที่ส่งข้อมูลได้
-- คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Gowin EDA (Education), Python 3.11+ และ ARM GCC แล้ว (ผู้สอนเตรียมให้ตาม [เตรียมเครื่องและบอร์ด](content/instructor_setup.qmd))
-- แนะนำ: USB-UART 3.3 V หนึ่งตัวต่อทีม (อ่านผลทางพอร์ตอนุกรม), ADS1115 module + ตัวต้านทาน pull-up 4.7 kΩ สองตัว (P5)
-- บัญชี Claude สำหรับงานออกแบบร่วม (ดูกติกาใน [วิธีเรียน](content/pbl.qmd))
+- คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Gowin EDA (Education), Python 3.11+ และ ARM GCC (S1 ใช้ Claude ตรวจให้)
+- **Claude Code** (หรือ Claude desktop) เปิดในโฟลเดอร์ repo เพื่อใช้ `skills.md` (ดูกติกาใน [วิธีเรียน](content/pbl.qmd))
+- แนะนำ: USB-UART 3.3 V หนึ่งตัวต่อทีม, ADS1115 module + ตัวต้านทาน pull-up 4.7 kΩ สองตัว (S5)

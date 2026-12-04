@@ -1,6 +1,6 @@
 # Tester components (draft)
 
-**Status:** 2026-12-04. Components are **generic**: any number of instances, slot chosen at build time by `tools/socgen.py` (see *Building a custom MCU* below). RTL + driver + self-test exist and pass simulation for `01_sys`, `03_uart_tester` (generic UART) and `04_i2c_tester`; `02`, `05`, `06` are still specs.
+**Status:** 2026-12-04. Components are **generic**: any number of instances, slot chosen at build time by `tools/socgen.py` (see *Building a custom MCU* below). RTL + driver + self-test exist and pass simulation for `01_sys`, `03_uart_tester` (generic UART), `04_i2c_tester` and `07_pattern` (vector engine); `02`, `05`, `06` are still specs.
 
 Each subfolder is one block of the "FPGA tester MCU": a hard Cortex-M3 plus custom APB2 peripherals. **Every timing value is a register**, so C code can sweep it (shmoo) without rebuilding the bitstream. This is how we model clock uncertainty.
 
@@ -13,6 +13,7 @@ Each subfolder is one block of the "FPGA tester MCU": a hard Cortex-M3 plus cust
 | `04_i2c_tester/` | I2C master tester + ADS1115 golden model | 4 | `0x4000_2700` | `"I2CT"` |
 | `05_spi_tester/` | SPI master tester with MISO sample offset + golden model | 5 | `0x4000_2800` | `"SPIT"` |
 | `06_tcap/` | Timer/capture instrument: period, pulse width, edge count | 6 | `0x4000_2900` | `"TCAP"` |
+| `07_pattern/` | Vector engine: plays/records/compares bit patterns on 4 open-drain pins (any serial protocol as data) | 7 | `0x4000_2A00` | `"PATG"` |
 | `include/` | Shared C header (`tester_common.h`) | | | |
 
 The slot base is `0x4000_2400 + 0x100 × (n − 1)`, per Gowin `gw1ns4c.h`. It hasn't been tested on hardware yet; `01_sys` exists to settle that.
@@ -117,6 +118,6 @@ What a component must provide to be "generic" (`component.toml` in its folder):
 | C header | `*_regs.h`: struct + `_Static_assert`s, **no base address**. |
 | Driver | Functions take the instance pointer (`uartx_putc(UART_A, c)`), never a global. |
 | Self-test | `int <x>_selftest(<T> *p)` returns 0 on pass; must work with no external wiring (loopback or golden model). |
-| Resources | Measured LUT/FF from `yowasp-yosys synth_gowin`, used for the budget check. |
+| Resources | Measured LUT/FF from `yowasp-yosys synth_gowin`, used for the budget check. Add `bsram = n` if the block infers block RAM: socgen adds it to the M3 SRAM (`sram_kb/2`) and refuses more than 10. |
 
 The evaluation (what works, limits, measured numbers) is in [GENERIC_SOC.md](GENERIC_SOC.md).

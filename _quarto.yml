@@ -14,20 +14,18 @@ website:
         text: หน้าแรก
       - href: content/pbl.qmd
         text: วิธีเรียน
-      - text: โครงงาน
+      - text: 5 ขั้น
         menu:
-          - href: content/p0_first_light.qmd
-            text: "P0 · ไฟดวงแรก"
-          - href: content/p1_rate_register.qmd
-            text: "P1 · อัตราคือรีจิสเตอร์"
-          - href: content/p2_first_peripheral.qmd
-            text: "P2 · peripheral ตัวแรก"
-          - href: content/p3_build_mcu.qmd
-            text: "P3 · MCU ของฉัน"
-          - href: content/p4_clock_uncertainty.qmd
-            text: "P4 · นาฬิกาไม่ตรงกัน"
-          - href: content/p5_chip_tester.qmd
-            text: "P5 · เครื่องทดสอบชิป (Capstone)"
+          - href: content/s1_dev_tools.qmd
+            text: "S1 · เครื่องมือ: logic blink"
+          - href: content/s2_soc_arch.qmd
+            text: "S2 · สถาปัตยกรรม SoC: blink"
+          - href: content/s3_custom_uart.qmd
+            text: "S3 · SoC ปรับแต่ง: hello, world"
+          - href: content/s4_tunable.qmd
+            text: "S4 · peripheral ไม่แน่นอน"
+          - href: content/s5_custom_chip.qmd
+            text: "S5 · ชิปของเราเอง (Capstone)"
       - text: ผู้สอน
         menu:
           - href: content/instructor_setup.qmd
@@ -43,14 +41,13 @@ website:
     contents:
       - index.qmd
       - content/pbl.qmd
-      - section: "โครงงาน"
+      - section: "5 ขั้นสู่ชิปทดสอบ"
         contents:
-          - content/p0_first_light.qmd
-          - content/p1_rate_register.qmd
-          - content/p2_first_peripheral.qmd
-          - content/p3_build_mcu.qmd
-          - content/p4_clock_uncertainty.qmd
-          - content/p5_chip_tester.qmd
+          - content/s1_dev_tools.qmd
+          - content/s2_soc_arch.qmd
+          - content/s3_custom_uart.qmd
+          - content/s4_tunable.qmd
+          - content/s5_custom_chip.qmd
       - section: "สำหรับผู้สอน"
         contents:
           - content/instructor_setup.qmd

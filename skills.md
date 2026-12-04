@@ -1,6 +1,6 @@
 ---
 name: tang-nano-4k-open-flow
-description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), and building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware). Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
+description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware), and the vector engine (components/07_pattern: serial-bus stimulus/record/compare from bit patterns, tools/i2c_vectors.py). It is the working guide for the 5-stage AI-assisted SoC Bootcamp (S1 dev tools .. S5 full custom serial-comm tester). Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
 ---
 
 # Tang Nano 4K: open-source FPGA flow setup (Windows)
@@ -21,6 +21,18 @@ This guide sets up a Windows PC for the FPGA bootcamp. By the end you will have 
 | Programming | Gowin `programmer_cli` (default) or openFPGALoader | Loads `.fs` into SRAM or flash over USB-JTAG |
 
 The board's FPGA is the Gowin **GW1NSR-LV4CQN48PC7/I6** (family `GW1NS-4`, JTAG idcode `0x0100981b`), clocked from a 27 MHz crystal on pin 45.
+
+### Bootcamp stages and where this guide covers them
+
+Each stage ends when the team has **evidence**, not when Claude says it is done.
+
+| Stage | Confirm | Evidence | Sections |
+|---|---|---|---|
+| S1 dev tools | HW flow, SW tools, tester (USB-UART, scope) | logic blink from pure RTL; divider vs NCO ppm table | 1–8 |
+| S2 basic SoC | core / bus / memory / GPIO | M3 blink from C; memory map from `blink.map` | 9 |
+| S3 customized SoC | core + own UART on APB2 | slow blink (`socs/hello_uart.toml` self-test), "hello, world" from `UART_A` | 11, 12 |
+| S4 tunable peripherals | timing values are registers | UART ppm × sample-phase shmoo; I2C `MODEL_TVD` × `T_SMP` calibration | 10, 11 |
+| S5 full custom chip | SoC built for the test, vector engine | ADS1115 functional + tVD report (`socs/pattern_i2c.toml`) | 12, 13 |
 
 ---
 
@@ -334,7 +346,7 @@ $features = @('GOWIN_GPIO_SUPPORT','GOWIN_UART0_SUPPORT','GOWIN_APB2_SUPPORT','G
 
 ### 11.3 Build order for the bootcamp
 
-1. **`01_sys` first** (lab P0). It proves the bus: the slot base, read/write, byte lanes, the reset polarity and the interrupt path. It has no timing logic, so a failure can only be the bus.
+1. **`01_sys` first** (stage S3). It proves the bus: the slot base, read/write, byte lanes, the reset polarity and the interrupt path. It has no timing logic, so a failure can only be the bus.
 2. **`02_clkgen` + `06_tcap`**: something to make clocks wrong on purpose, and something to measure them. Each checks the other (M1 in `06_tcap`).
 3. **A protocol tester**: `03_uart_tester` (two clocks), then `04_i2c_tester` (ADS1115) and `05_spi_tester` (offset).
 
@@ -421,8 +433,40 @@ SoC my_mcu: slot base     ID       INFO     self-test
 - At most 11 user peripherals (12 APB2 slots; slot 1 is `sys`).
 - About 75 % logic packing with 2 I2C testers + 1 UART. `MODEL = 0` saves about 290 LUTs per I2C tester.
 - 27 MHz is met with margin (Fmax 40 MHz). A faster PLL clock needs the I2C tester pipelined.
+- 10 block RAMs: the M3 SRAM uses `sram_kb/2`, each vector engine 2. socgen refuses a manifest that needs more.
 
 **Adding a new component type**: create a folder with RTL that has the standard APB slave ports, `INST`/`SLOT`/`CLK_HZ` parameters and an `irq`; a `*_regs.h` without addresses; a driver that takes the instance pointer; a no-wiring self-test; and a `component.toml`. The rules are in `components/README.md`. Simulate it in `components/sim/tb_apb.v` first.
+
+## 13. Vector engine: serial buses as bit patterns (`components/07_pattern/`)
+
+Any serial bus is a sequence of pin states. The vector engine plays one **step** at a time on up to 4 open-drain channels, records the pins at the end of every step, and compares them with the expected value. The step rate is an NCO register, so **one step can be one sampling point inside a bit** (for example 16 per I2C bit). The protocol lives in Python and C, not in RTL, so a new or deliberately broken bus needs no new hardware.
+
+| Code (2 bits/channel/step) | Drive | Compare |
+|---|---|---|
+| 0 `D0` | pull low | no |
+| 1 `D1` | release (pull-up high) | no |
+| 2 `E0` | release | expect 0 |
+| 3 `E1` | release | expect 1 |
+
+**1. Make vectors.** For I2C, ch0 = SCL and ch1 = SDA. Master bits drive SDA, and slave bits are checked at one chosen phase:
+```powershell
+python tools\i2c_vectors.py --phases 16 --sample 7 --c i2c_vec.h
+```
+`--hex` writes a `$readmemh`-style file for simulation instead. One ADS1115 register read takes 200 steps at 4 phases/bit, or 800 at 16 (the memory holds 1024).
+
+**2. Simulate first.** This needs `iverilog` and `vvp` (OSS CAD Suite) on PATH:
+```powershell
+powershell -File components\sim\run_pattern.ps1
+```
+Expected: A loopback, 1 fail at step 2. B I2C read 0x8583, PASS. C corrupted expectation, caught at step 125. D tVD sweep, where the first passing phase moves later as the model's tVD grows (0, 2, 5, 7, never). Result: 0 errors.
+
+**3. Build a SoC with it.** `socs/pattern_i2c.toml` has the vector engine on pins 41/42 next to an I2C tester and a UART, with 10 of 10 BSRAM. A second engine needs `sram_kb = 8` (see `socs/fail/bsram_overflow.toml`).
+
+**4. Firmware.** Use `pat_set_rate(PAT, steps_per_s)`, `pat_load(PAT, 0, i2c_vec, n)` and `pat_run(PAT, 0, n, timeout)`, which returns `T_OK` or `T_FAIL`. Then read `FAIL_COUNT`, `FIRST_FAIL` and `FAIL_CH`, and get the recorded waveform with `pat_capture()`. `pat_selftest()` uses LOOP mode, so no wiring is needed.
+
+**Test the tester.** Before trusting a PASS on a real chip, run at least one vector that *must* fail: a flipped expected bit, a missing ACK, a glitch on SCL, or a missing STOP. Predict the failing step first. Then check that `FIRST_FAIL` matches.
+
+**Limits.** Open-drain only, so push-pull buses work only at low rates. The engine samples once per step, at the end, so it misses edges between steps; use more phases or a capture timer for those. The resolution is one phase, so for cycle-level tVD use `04_i2c_tester` `T_SMP`.
 
 ## Notes for instructors
 

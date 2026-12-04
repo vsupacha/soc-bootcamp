@@ -22,8 +22,9 @@
 |---|---|---|---|---|---|---|---|
 | `uart3` | sys + 3 UART | 1256 / 4608 (28 %) | 1160 (34 %) | 53 % | 8/10 (SRAM 16 KB) | not run | 1322 LUT / 1165 FF |
 | `i2c2_uart` | sys + 2 I2CT (with model) + 1 UART | 2202 / 4608 (48 %) | 1392 (41 %) | **76 %** | 8/10 | **40.1 MHz**, slack +12 ns | 2416 LUT / 1407 FF |
+| `pattern_i2c` | sys + vector engine + 1 I2CT + 1 UART | 1747 / 4608 (38 %) | 1180 (33 %) | 63 % | **10/10** (SRAM 16 KB + 2) | not extracted | 2298 LUT / 1238 FF |
 
-Per-component cost (yowasp-yosys `synth_gowin`, LUT includes ALU): sys 254 / 189 FF, UART 336 / 312 FF, I2C tester 883 / 433 FF (593 / 301 without the golden model). The socgen estimates come out 0–10 % above the Gowin result, so they are safe for the budget check.
+Per-component cost (yowasp-yosys `synth_gowin`, LUT includes ALU): sys 254 / 189 FF, UART 336 / 312 FF, I2C tester 883 / 433 FF (593 / 301 without the golden model), vector engine 765 / 264 FF + 2 BSRAM. The socgen estimates come out 0–10 % above the Gowin result, so they are safe for the budget check.
 
 ## Limits found (most binding first)
 
@@ -32,10 +33,11 @@ Per-component cost (yowasp-yosys `synth_gowin`, LUT includes ALU): sys 254 / 189
    - put pins in the 2.5 V (27–34) or 1.8 V (13–23) bank with `io.<pin> = "2v5"` and a level shifter or a matching part
    - use the EMPU's hard UART1 / I2C / SPI (not wired into socgen yet)
 2. **Logic packing (CLS) at about 75 %** with 2 I2C testers + model. Rough ceilings (untested beyond the two builds): about 10 UARTs (FF-bound), about 3 I2C testers with models, 4–5 without. Drop `MODEL` (`params = { MODEL = 0 }`) to save 290 LUTs per I2C tester.
-3. **12 APB2 slots**, 256 bytes each; slot 1 is always `sys`. So at most 11 user peripherals.
-4. **One interrupt line used.** Every peripheral → `SYS->IRQ_PENDING[slot]` → USER_INT0 (IRQn 1). It's simple and scales to 12 slots; the ISR reads PENDING to find the source. Direct USER_INT1–5 per slot is a possible later option.
-5. **Timing:** the 27 MHz single clock has 48 % margin. A 72 MHz PLL build (13.9 ns) would **not** close with the current I2C tester (critical path 24.6 ns, inside `i2c_tester` timing compare) unless that path is pipelined.
-6. **Toolchain split:** the hard M3 needs Gowin EDA (encrypted EMPU), so socgen SoCs build with gw_sh, not the open flow. The generic components themselves synthesize fine in yosys.
+3. **Block RAM: 10 BSRAM.** The M3 SRAM takes `sram_kb/2` (8 at 16 KB). One vector engine (2 BSRAM) fits at 16 KB; two need `sram_kb = 8`. socgen refuses an over-budget manifest (`socs/fail/bsram_overflow.toml`).
+4. **12 APB2 slots**, 256 bytes each; slot 1 is always `sys`. So at most 11 user peripherals.
+5. **One interrupt line used.** Every peripheral → `SYS->IRQ_PENDING[slot]` → USER_INT0 (IRQn 1). It's simple and scales to 12 slots; the ISR reads PENDING to find the source. Direct USER_INT1–5 per slot is a possible later option.
+6. **Timing:** the 27 MHz single clock has 48 % margin. A 72 MHz PLL build (13.9 ns) would **not** close with the current I2C tester (critical path 24.6 ns, inside `i2c_tester` timing compare) unless that path is pipelined.
+7. **Toolchain split:** the hard M3 needs Gowin EDA (encrypted EMPU), so socgen SoCs build with gw_sh, not the open flow. The generic components themselves synthesize fine in yosys.
 
 ## Design decisions that make "generic" work
 
@@ -49,6 +51,7 @@ Per-component cost (yowasp-yosys `synth_gowin`, LUT includes ALU): sys 254 / 189
 - sys: ID, SCRATCH reset value, INFO, byte lanes (`pstrb`), STATUS.
 - UART: loopback shmoo, RX ppm (−6 % … +6 %) × sample phase (0–15). The pass window shifts as theory predicts; about ±5 % at mid-bit.
 - I2C tester: read through the golden model (RDATA 0x8583, PASS); wrong address → NACK.
+- Vector engine (`components/sim/run_pattern.ps1`): LOOP self-test, an I2C read of the ADS1115 model from bit-pattern vectors (PASS), a corrupted expectation caught at the right step, and a tVD sweep by moving the sampling phase. See `07_pattern/README.md`.
 
 ## Next steps
 

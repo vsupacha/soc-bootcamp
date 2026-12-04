@@ -1,0 +1,44 @@
+# Component descriptor read by tools/socgen.py
+[component]
+type     = "pattern"
+fourcc   = "PATG"
+status   = "sim"
+module   = "pattern_apb"
+rtl      = ["rtl/pattern_apb.v"]
+headers  = ["pattern_regs.h", "fw/pattern.h"]
+sources  = ["fw/pattern.c"]
+ctype    = "PATG_TypeDef"
+selftest = "pat_selftest"
+irq      = true
+
+[resources]                 # yowasp-yosys synth_gowin, 2026-12-04 (AW = 10: 1024 steps)
+lut   = 765
+ff    = 264
+bsram = 2                   # stimulus 1024x8 + capture 1024x4
+
+[params]
+
+# Four open-drain channels (I2C ready; push-pull logic works through the pull-up at low rates).
+[[pins]]
+name = "ch0"
+dir  = "inout"
+kind = "od"
+pull = "UP"
+
+[[pins]]
+name = "ch1"
+dir  = "inout"
+kind = "od"
+pull = "UP"
+
+[[pins]]
+name = "ch2"
+dir  = "inout"
+kind = "od"
+pull = "UP"
+
+[[pins]]
+name = "ch3"
+dir  = "inout"
+kind = "od"
+pull = "UP"
