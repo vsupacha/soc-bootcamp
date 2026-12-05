@@ -7,6 +7,7 @@ pnr.json
 *.fs
 impl/
 *.vvp
+*.vcd
 gw_build.log
 
 # Gowin EMPU IP: vendor files copied from the local Gowin install by m3_blink/hw/gen_ip.ps1

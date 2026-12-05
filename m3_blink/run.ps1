@@ -14,6 +14,9 @@ param(
     [string]$ArmGccBin = $(if ($env:ARM_GCC_BIN) { $env:ARM_GCC_BIN } else { "$env:LOCALAPPDATA\stm32cube\bundles\gnu-tools-for-stm32\14.3.1+st.2\bin" })
 )
 $ErrorActionPreference = 'Stop'
+if (($Step -ne 'fw' -or -not $NoProgram) -and -not (Test-Path "$GowinHome\IDE\bin\gw_sh.exe")) {
+    throw "Gowin not found at '$GowinHome'. Set GOWIN_HOME (then reopen PowerShell and Claude Code) or pass -GowinHome."
+}
 $root = $PSScriptRoot
 $fs   = "$root\hw\impl\pnr\m3_blink.fs"
 $bin  = "$root\fw\blink.bin"
@@ -38,7 +41,8 @@ if ($Step -in 'all','hw') {
 if ($Step -in 'all','fw') {
     Step 'Build firmware (arm-none-eabi-gcc)'
     $env:ARM_GCC_BIN = $ArmGccBin
-    & "$root\fw\build.ps1"
+    Push-Location $root   # fw\build.ps1 changes directory; return the caller to where it was
+    try { & "$root\fw\build.ps1" } finally { Pop-Location }
 }
 
 if (-not $NoProgram) {

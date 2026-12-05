@@ -1,6 +1,6 @@
 ---
 name: tang-nano-4k-open-flow
-description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware), and the vector engine (components/07_pattern: serial-bus stimulus/record/compare from bit patterns, tools/i2c_vectors.py). It is the working guide for the 5-stage AI-assisted SoC Bootcamp (S1 dev tools .. S5 full custom serial-comm tester), including how the work is split with ChatGPT (Claude: engineering workflow, components, templates, examples; ChatGPT: review and improve training materials) and how Claude checks those materials before they enter the site. Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
+description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware), and the vector engine (components/07_pattern: serial-bus stimulus/record/compare from bit patterns, tools/i2c_vectors.py). It is the working guide for the 5-stage AI-assisted SoC Bootcamp (S1 dev tools .. S5 full custom serial-comm tester), including the rules Claude follows in every stage, how participants structure prompts (section 14: six-part structure, prompt types, stage prompts), how the work is split with ChatGPT (Claude: engineering workflow, components, templates, examples; ChatGPT: review and improve training materials) and how Claude checks those materials before they enter the site. Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
 ---
 
 # Tang Nano 4K: open-source FPGA flow setup (Windows)
@@ -33,6 +33,28 @@ Each stage ends when the team has **evidence**, not when Claude says it is done.
 | S3 customized SoC | core + own UART on APB2 | slow blink (`socs/hello_uart.toml` self-test), "hello, world" from `UART_A` | 11, 12 |
 | S4 tunable peripherals | timing values are registers | UART ppm × sample-phase shmoo; I2C `MODEL_TVD` × `T_SMP` calibration | 10, 11 |
 | S5 full custom chip | SoC built for the test, vector engine | ADS1115 functional + tVD report (`socs/pattern_i2c.toml`) | 12, 13 |
+
+### Rules Claude follows in every stage
+
+These rules apply whatever the prompt says, so a short or weak prompt still behaves safely. Teams write the goal and the spec; this guide supplies the rest. How to write prompts: section 14.
+
+1. **Read first.** Read the skills.md sections and repo files the prompt names, plus the README of any component you touch. Say which ones you read.
+2. **Stop and ask the team before** you:
+   - program the board, SRAM or flash (flash only when the team says the instructor allows it);
+   - run socgen *without* `--check` on a manifest whose `soc_builds\<name>\` already exists (it overwrites `fw\main.c`);
+   - change a register map (`*_regs.h`, the README table) or a `component.toml`;
+   - delete files, install software, change drivers, or change PATH or environment variables permanently.
+3. **Reuse before writing.** Use the existing RTL, drivers and scripts in the repo. If you write new code, say so, explain why, and simulate it before anything goes to the board.
+4. **Debug one step at a time** (section 11.6): one hypothesis, one change, rerun, report.
+5. **Report with evidence.** End every answer with this table:
+
+   | Step | Command | Actual output (quoted) | Result | Still needed from the team |
+   |---|---|---|---|---|
+
+   - Result is PASS, FAIL or NOT RUN. Never write PASS for something you did not run.
+   - What happens on the board (LED, scope, terminal, PicoScope) is the team's observation. Mark it *needs team check*.
+6. **Fix the guide, don't hide it.** If this guide is wrong or unclear, say so and propose an edit to `skills.md` (loop step 5). Don't work around it silently.
+7. **Answer in the team's language** (Thai or English). Keep commands, file names and register names exactly as they are in the repo.
 
 ---
 
@@ -270,6 +292,8 @@ GUI alternative: in Gowin Programmer, choose **MCU Mode → Firmware Erase, Prog
 | HCLK | 27 MHz (crystal, no PLL), `SYSTEM_CORE_CLOCK = 27000000` | 2 Hz blink rate matches |
 | EMPU port names | `sys_clk`, `reset_n`, `gpioin`/`gpioout`/`gpioouten`, `uart0_txd`/`uart0_rxd` | Gowin's `gowin_empu_top.v` template |
 | UART0 base | `0x40004000` | **Not yet checked** (needs an external dongle) |
+| APB2 base and slot pitch | slot n at `0x40002400 + 0x100*(n-1)` | socgen `hello_uart` in flash: slow blink = SYS (slot 1) and UART_A (slot 2) ID, INFO slot number and self-test all PASS (2026-12-05) |
+| `master_prst` polarity | peripherals are out of reset while the M3 runs | same run: SCRATCH writes read back, so the APB peripherals are not held in reset. `SYS->STATUS` bit 5 not read yet (needs the console) |
 
 ### Lab tie-in
 UART0's divider is a whole number: 27e6 / 115200 = 234, which makes the baud rate **+0.16%** off. The FPGA design's NCO is only **−0.04 ppm** off from its INC value, so the crystal's tolerance dominates. Measuring both bit times on a scope shows the difference.
@@ -352,15 +376,20 @@ $features = @('GOWIN_GPIO_SUPPORT','GOWIN_UART0_SUPPORT','GOWIN_APB2_SUPPORT','G
 
 ### 11.4 Prompt template for Claude
 
+Use the six-part structure from section 14. For a component, the spec part is the register map, and the team owns it.
+
 ```text
-Component: components/04_i2c_tester (read its README.md and i2ct_regs.h first).
-Goal: <one timing parameter to test, e.g. "measure ADS1115 tVD;DAT in fast mode">.
-Hardware: write rtl/i2ct_apb.v that wraps rtl/i2c_tester.v exactly as the register map says
-  (writes only on psel&penable&pwrite, W1C on STATUS[1], GO self-clears, reset values from the table).
-  Testbench sim/tb_apb.v with APB write/read tasks; check every register's reset value.
-Software: write fw/i2ct.c with i2ct_init() (ID check), i2ct_set_timing_ns() (ns->cycles via CLK_HZ),
-  and a sweep that prints one '.'/'#' row per setting over UART0.
-Do not change the register map. If you think it must change, stop and say why.
+[Context] Read skills.md §11–12, components/README.md, and components/03_uart_tester/README.md and uartx_regs.h.
+[Goal] Add a TX byte counter to 03_uart_tester, readable by firmware, that resets on GO.
+[Spec] New register (team's row): 0x28 TXCOUNT (first reserved word, 0x28–0x34), RO, reset 0, counts bytes sent since the last GO.
+       Everything else in the register map stays the same.
+[Steps] 1) Explain where in rtl/ the counter goes and which existing register logic it copies.
+        2) Change the RTL and uartx_regs.h, and add uartx_txcount() to the driver.
+        3) Extend components/sim/tb_apb.v: reset value, count after 3 bytes, cleared by GO.
+           Give the exact iverilog command you used.
+        Stop after the simulation. Do not regenerate a SoC or program the board.
+[Don't] Don't change any existing offset or bit. If you think you must, stop and say why.
+[Evidence] End with the evidence table (skills.md "Rules Claude follows").
 ```
 
 ### 11.5 Review checklist (participants check what Claude generated)
@@ -467,6 +496,145 @@ Expected: A loopback, 1 fail at step 2. B I2C read 0x8583, PASS. C corrupted exp
 **Test the tester.** Before trusting a PASS on a real chip, run at least one vector that *must* fail: a flipped expected bit, a missing ACK, a glitch on SCL, or a missing STOP. Predict the failing step first. Then check that `FIRST_FAIL` matches.
 
 **Limits.** Open-drain only, so push-pull buses work only at low rates. The engine samples once per step, at the end, so it misses edges between steps; use more phases or a capture timer for those. The resolution is one phase, so for cycle-level tVD use `04_i2c_tester` `T_SMP`.
+
+## 14. Prompting Claude: structure, prompt types and stage prompts
+
+A prompt is part of the team's engineering work. A good one says **what is to be true at the end** and **how the team will know**. Claude already follows the rules near the top of this guide (read first, stop points, evidence table), so the team's prompt can concentrate on the goal and the spec.
+
+### 14.1 Six-part structure
+
+| Part | Thai label | What the team writes | Example |
+|---|---|---|---|
+| Context | บริบท | Which skills.md sections and repo files to read | "Read skills.md §9 and m3_blink/README.md" |
+| Goal | เป้าหมาย | **One** checkable outcome | "the M3 toggles the LED at 2 Hz from C" |
+| Spec | สเปก | The team's own numbers: pins, baud, rates, register rows, expected values | "tx = 41, rx = 42, 115200 8N1" |
+| Steps and stop points | ขั้นตอนและจุดหยุด | Order of work, and where Claude must stop for the team | "stop before programming" |
+| Don't | ข้อห้าม | What must not change | "don't change the register map" |
+| Evidence | หลักฐาน | What proves the goal, and the report format | "build log line, then the evidence table" |
+
+Template to copy. Delete the `<...>` hints, keep the labels:
+
+```text
+[บริบท / Context]   อ่าน skills.md §<..> และ <files>
+[เป้าหมาย / Goal]    <one checkable outcome>
+[สเปก / Spec]        <team's numbers: pins, baud, register rows, expected values>
+[ขั้นตอน / Steps]    1) ... 2) ... หยุดก่อน <program / flash / regenerate> และรอทีม
+[ข้อห้าม / Don't]    <what must not change>
+[หลักฐาน / Evidence] <what proves it>; จบด้วยตารางหลักฐาน
+```
+
+### 14.2 Prompt types
+
+Doing (build) is only one of them. Use the others before and after it.
+
+| Type | When | Pattern |
+|---|---|---|
+| **Explain** (read only) | Before changing anything you don't understand | "Read `<file>`. Explain `<lines / block>` for a year-3 EE student. Don't change any file. List 3 questions we should be able to answer afterwards." |
+| **Plan** | Before a multi-step job | "Goal + spec ... Propose a numbered plan with a stop point before each board action and the evidence for each step. Don't run anything yet." |
+| **Build** | Doing the work | The six-part structure (14.1). |
+| **Review** | After Claude, or another team, made something | "Check `<files>` against skills.md §11.5 one item at a time. Quote the line for each item. Don't fix anything yet." Ask a *fresh* Claude session, or the other team, not the session that wrote the code. |
+| **Debug** | Something failed | "Symptom: `<what we saw, exact>`. Expected: `<...>`. Last change: `<...>`. Follow §11.6 from the top. Give one hypothesis, the one check that tests it, then stop." Paste only the error lines, not whole logs. |
+| **Improve the guide** | Claude or the team got stuck because the guide was unclear | "We got stuck at `<step>` because `<...>`. Propose a minimal edit to skills.md §<..> as a diff. Don't apply it until we agree." |
+
+### 14.3 How much the team writes, stage by stage
+
+The support fades so that by S5 the team writes and defends its own prompts. The "AI use (skills.md)" row of the rubric grades this.
+
+| Stage | Given | Team writes |
+|---|---|---|
+| S1 | The whole prompt | Nothing. Run it, then rewrite it in your own words. |
+| S2 | The prompt with blanks | The blanks: goal numbers, what to look up in the `.map` |
+| S3 | Context, steps, don't, evidence | The **spec** (pins, baud, message, expected console output) |
+| S4 | Context and evidence only | Goal, spec, steps, don't (the sweep design) |
+| S5 | Nothing, only the structure | Everything. Teams swap prompts and review them with 14.5 before running them. |
+
+### 14.4 Stage prompts (checked against the repo)
+
+Commands are run from `soc-bootcamp\` in PowerShell. `<...>` marks what the team fills in.
+
+**S1, logic blink (whole prompt given)**
+```text
+[Context] Read skills.md §1–8 and tn4k_hello/top.v, top.cst and build.ps1.
+[Goal] Our PC can build tn4k_hello with the open flow and load it into SRAM.
+[Spec] Board GW1NSR-LV4C, idcode 0x0100981B; LED pin 10 toggles every 6,750,000 cycles (2 Hz blink).
+[Steps] 1) Check each tool in skills.md §1–4 and give its version.
+        2) Run .\build.ps1 in tn4k_hello (build only) and quote the "Built top.fs" line.
+        3) Stop. When we say so, run .\build.ps1 -Sram.
+        Do not write flash.
+[Don't] Don't install or change drivers without asking.
+[Evidence] Evidence table. LED rate and UART "Hello" are "needs team check".
+```
+
+**S2, M3 blink (fill the blanks)**
+```text
+[Context] Read skills.md §9, m3_blink/README.md and m3_blink/fw/main.c.
+[Goal] The M3 blinks the LED at <__> Hz from C, and we can explain where the code and data live.
+[Spec] GPIO0 at 0x40010000, flash 32 KB, SRAM 16 KB. Blink rate <__> Hz.
+[Steps] 1) Explain how main.c toggles the LED (GPIO0->DATAOUT) and how the delay sets the rate.
+        2) Change the delay for <__> Hz. Run .\m3_blink\run.ps1 -NoProgram and quote the build result.
+        3) Stop. When we say so, run .\m3_blink\run.ps1 (programs flash, ~20 s).
+        4) From m3_blink/fw/blink.map, make a table: .text, .data, .bss, _estack, flash and SRAM bytes used.
+           Quote the .map line for every number.
+[Don't] Don't change gen_ip.ps1, the linker script or the IP settings.
+[Evidence] Evidence table. Blink rate measured by the team.
+```
+
+**S3, hello world from our own UART (team writes the spec)**
+```text
+[Context] Read skills.md §11–12, components/README.md, components/03_uart_tester/README.md and socs/hello_uart.toml.
+[Goal] "hello, world" leaves OUR UART (UART_A), not the M3's UART0.
+[Spec] <team: tx pin, rx pin, baud, message, how often, expected console table rows>
+[Steps] 1) python tools\socgen.py socs\hello_uart.toml --check. Show the slot/address/pin table.
+        2) Simulate components/sim/tb_apb.v with iverilog. Give the exact command and the "error(s)" line.
+        3) Stop. When we agree, run python tools\socgen.py socs\hello_uart.toml
+           (if soc_builds\hello_uart\ exists, ask first: it overwrites fw\main.c).
+        4) In soc_builds\hello_uart\fw\main.c, after the self-test, send the message with uartx_puts(UART_A, ...).
+        5) .\soc_builds\hello_uart\run.ps1 -NoProgram. Quote LUT/FF use against socgen's estimate.
+        6) Stop. When we say so, run it without -NoProgram.
+[Don't] Don't change the register map or any component RTL.
+[Evidence] Evidence table. Slow (1 Hz) or fast (5 Hz) blink, the console table on pin 44,
+           and "hello, world" on our pin are "needs team check".
+```
+
+**S4, UART shmoo (team writes goal, spec and steps)**
+```text
+[Context] Read skills.md §11, components/03_uart_tester/README.md and its fw/ driver.
+[Goal] <team: what the shmoo must show, e.g. the RX pass window vs clock error and sample point>
+[Spec] <team: ppm range and step, sample points, bytes per point, pass rule, output format>
+       Driver calls available: uartx_init(), uartx_set_rx_ppm(u, baud, ppm), uartx_putc/getc(), uartx_selftest().
+[Steps] <team: simulate first, then build on hello_uart, with the stop points>
+[Don't] <team>
+[Evidence] <team: the shmoo map in simulation, then from the board, compared with your hand calculation>
+```
+
+**S5, full custom tester (team writes everything; review with 14.5 before running)**
+
+Starting points, not a prompt:
+- Read skills.md §12–13, `components/07_pattern/README.md`, `tools/i2c_vectors.py` and `socs/pattern_i2c.toml`.
+- `i2c_vectors.py` makes a register **read** (`--phases`, `--sample`, `--expect`). A write and the fault vectors (NACK, SCL glitch, missing STOP) do not exist yet. If your prompt asks Claude to add them, also ask for a simulation that proves them against the golden model and a deliberately wrong expectation.
+- Expected values come from the ADS1115 datasheet, not from Claude. Note that the golden model's OS bit is not the real chip's.
+- The I2C pins and pull-up value must come from the instructor's verified pin table.
+
+### 14.5 Prompt checklist (self-check and peer review)
+
+A prompt is ready when the answer to every question is yes:
+1. Does it name the skills.md sections and files to read?
+2. Is there exactly one goal, and can someone else check it?
+3. Are all numbers the team's own (pins, baud, rates, expected values), not left for Claude to choose?
+4. Is there a stop point before every board action and before any regenerate or overwrite?
+5. Does it say what must not change?
+6. Does it say what evidence proves the goal, and who observes it (Claude's log or the team's eyes)?
+
+### 14.6 Common mistakes
+
+| Mistake | Why it hurts | Instead |
+|---|---|---|
+| "Make S3 work" | No goal to check; Claude decides the spec | Goal + spec (14.1) |
+| Asking Claude whether its own code is correct | It tends to agree with itself | Review in a fresh session or by another team, against §11.5 |
+| Leaving numbers to Claude ("a suitable baud") | The spec is the team's design decision | Write the number and the reason |
+| "Fix the error" with a whole log pasted | Claude guesses at many causes at once | Symptom, expected, last change, one hypothesis (Debug) |
+| No stop point | Claude may program or overwrite before you've checked | "Stop before ... and wait for us" |
+| Accepting PASS without output | PASS may mean "should work" | Ask for the quoted output; NOT RUN is an honest answer |
 
 ## Notes for instructors
 

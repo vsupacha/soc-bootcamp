@@ -2,7 +2,7 @@
  * 1. Prints the SoC map + self-test results on the console (hard UART0, 115200 8N1).
  * 2. LED: slow blink (1 Hz) = every peripheral answered with the right ID and passed its
  *    self-test; fast blink (5 Hz) = something failed. Works without a USB-UART dongle.
- * Put your application after soc_check(). Peripherals: see bsp/soc.h (e.g. UART0X->TXDATA). */
+ * Put your application after soc_check(). Peripherals: see bsp/soc.h (e.g. uartx_puts(UART_A, "hello\r\n")). */
 #include "gowin_m3_min.h"
 #include "soc.h"
 
