@@ -95,4 +95,4 @@ Expected result: the LED blinks twice a second. With an external 3.3 V USB-UART 
 
 ## Teaching note
 
-UART0 uses an integer divider: `BAUDDIV` = 27e6 / 115200 = 234, so the baud rate is +0.16% off. The FPGA lab's NCO generator is about 4 ppm off. Comparing the two on a scope shows how clock-frequency uncertainty feeds into serial timing.
+UART0 uses an integer divider: `BAUDDIV` = 27e6 / 115200 = 234, so the baud rate is +0.16% off. The FPGA lab's NCO generator is off by only -0.04 ppm from its INC value, so the crystal's own tolerance dominates. Comparing the two on a scope shows how clock-frequency uncertainty feeds into serial timing.

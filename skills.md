@@ -1,11 +1,11 @@
 ---
 name: tang-nano-4k-open-flow
-description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware), and the vector engine (components/07_pattern: serial-bus stimulus/record/compare from bit patterns, tools/i2c_vectors.py). It is the working guide for the 5-stage AI-assisted SoC Bootcamp (S1 dev tools .. S5 full custom serial-comm tester). Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
+description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware), and the vector engine (components/07_pattern: serial-bus stimulus/record/compare from bit patterns, tools/i2c_vectors.py). It is the working guide for the 5-stage AI-assisted SoC Bootcamp (S1 dev tools .. S5 full custom serial-comm tester), including how the work is split with ChatGPT (Claude: engineering workflow, components, templates, examples; ChatGPT: review and improve training materials) and how Claude checks those materials before they enter the site. Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
 ---
 
 # Tang Nano 4K: open-source FPGA flow setup (Windows)
 
-This guide sets up a Windows PC for the FPGA bootcamp. By the end you will have built a design, loaded it onto the Tang Nano 4K and seen its LED blink. Everything was checked on real hardware on 2026-12-03.
+This guide sets up a Windows PC for the SoC Bootcamp. By the end you will have built a design, loaded it onto the Tang Nano 4K and seen its LED blink. Everything was checked on real hardware on 2026-12-03.
 
 **Time:** about 30 minutes. Most of it is downloading.
 **You need:**
@@ -174,7 +174,7 @@ Open the dongle's COM port at 115200 baud, 8N1, using PuTTY, Tera Term or the Ar
 ## 7. Change the design
 
 - **LED rate:** in `top.v`, set `HALF = 27_000_000 / (2 × blink_Hz) − 1`. For example, 2 Hz gives `6_749_999` and 1 Hz gives `13_499_999`.
-- **Baud rate:** set `INC = round(baud / 27e6 × 2^32)`. For 115200 this is `18325193`, with an error of about 4 ppm. A plain integer divider (234) would be about 0.16% off.
+- **Baud rate:** set `INC = baud / 27e6 × 2^32`, truncated to an integer. For 115200 this is `18325193` (18325193.8 before truncation), so INC alone puts the baud rate −0.04 ppm off; the real error is set by the crystal's tolerance. A plain integer divider (234) would be about 0.16% off.
 - **Pins:** edit `top.cst`. The pin names are `IO_LOC "<port>" <pin>;`.
 
 After any change, run `.\build.ps1 -Sram` to rebuild and test.
@@ -272,7 +272,7 @@ GUI alternative: in Gowin Programmer, choose **MCU Mode → Firmware Erase, Prog
 | UART0 base | `0x40004000` | **Not yet checked** (needs an external dongle) |
 
 ### Lab tie-in
-UART0's divider is a whole number: 27e6 / 115200 = 234, which makes the baud rate **+0.16%** off. The FPGA design's NCO is about **4 ppm** off. Measuring both bit times on a scope shows the difference.
+UART0's divider is a whole number: 27e6 / 115200 = 234, which makes the baud rate **+0.16%** off. The FPGA design's NCO is only **−0.04 ppm** off from its INC value, so the crystal's tolerance dominates. Measuring both bit times on a scope shows the difference.
 
 ## 10. I2C timing tester with a golden ADS1115 (`i2c_tester/`)
 
@@ -403,7 +403,7 @@ pins = { scl = 42, sda = 43 }
 params = { MODEL = 1 }        # keep the golden ADS1115 model (needed by the self-test)
 ```
 
-**2. Check it.** Run from `fpga-bootcamp\`. This prints the slot/address/pin table and the LUT/FF estimate, or a list of errors:
+**2. Check it.** Run from `soc-bootcamp\`. This prints the slot/address/pin table and the LUT/FF estimate, or a list of errors:
 ```powershell
 python tools\socgen.py socs\my_mcu.toml --check
 ```
@@ -475,3 +475,20 @@ Expected: A loopback, 1 fail at step 2. B I2C read 0x8583, PASS. C corrupted exp
 - The Cortex-M3 hard core is not supported by the open flow. The M3 labs (section 9) use Gowin's tools, which need the **FTDI driver**. openFPGALoader needs **WinUSB**. Choose one programmer per PC to avoid switching drivers back and forth. Gowin's `programmer_cli` can also load plain FPGA designs: use operation 2 for SRAM or 5 for flash, with `--fsFile`. That means FTDI drivers everywhere and no Zadig is a workable choice for the whole bootcamp.
 - After any driver change, have participants **replug the board** before programming.
 - Installing Gowin EDA and an ARM GCC toolchain ahead of time also saves session time.
+
+### Preparing training materials with ChatGPT and Claude
+
+The work is split between two AIs. **Claude Code** owns the engineering workflow: SoC requirements → architecture and register map → Verilog → simulation → C driver → firmware → flash → test on the board with evidence. Its outputs are this guide, the generic customizable components in `components/`, code templates and working examples (`socs/`, `tn4k_hello/`, `m3_blink/`, `i2c_tester/`). **ChatGPT** reviews, proposes and improves the training materials: the site pages (`index.qmd`, `content/*.qmd`), the PBL method, schedule, rubric, worksheets, quizzes and instructor notes. ChatGPT cannot read this repo, so Claude Code checks every draft against the repo before it goes on the site.
+
+- **Boundaries.** ChatGPT does not change RTL, drivers, firmware, register maps or this guide, and does not invent technical facts. When a page needs an example, command or measurement that does not exist yet, ChatGPT writes it as a request to Claude, which becomes an engineering task. When Claude confirms something new on the board, it updates the shared facts so the pages can follow. The owner passes files between them and makes the course decisions.
+- **Coordination file.** A shared file at the project root (outside this repo) holds the roles, the task board, the shared facts (verified vs. not yet verified on the board), open questions and an append-only log. Both AIs read it first. ChatGPT ends each answer with a handoff block that the owner appends to it.
+- **Files.** A revised existing page comes back as the whole file under its own name, with a summary of the changes. New pages: each stage gets `content/<sx>_theory.qmd`, `<sx>_worksheet.qmd`, `<sx>_quiz.qmd` and `<sx>_instructor.qmd`, using the same YAML header as the stage pages. Quiz answers go only in the instructor file.
+- **Unknown facts.** A draft must not invent pins, addresses, timings or results. Anything not in the attached files is marked `[ต้องตรวจ: ...]` ("needs checking") and resolved before merging.
+
+**Review checklist (Claude, before merging a draft)**
+1. Every number, pin, address, file and register name matches the repo.
+2. Anything not yet confirmed on the board is still described as unconfirmed.
+3. The worksheet covers every checkpoint of its stage page, and each piece of evidence it asks for can be produced with the team kit.
+4. Each quiz question has exactly one correct answer, and the key explains why.
+5. The site renders with no broken links. Inside Dropbox, render a copy outside it (Quarto fails with os error 32 there).
+6. Every `[ต้องตรวจ]` is answered or moved to the open questions.

@@ -97,7 +97,7 @@ pins = { tx = 41, rx = 46 }
 params = { BAUD = 9600 }       # optional Verilog parameter override
 ```
 
-Run from `fpga-bootcamp\`:
+Run from `soc-bootcamp\`:
 ```powershell
 python tools\socgen.py socs\i2c2_uart.toml --check
 ```

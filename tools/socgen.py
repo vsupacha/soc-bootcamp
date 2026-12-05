@@ -18,7 +18,7 @@ Needs Python 3.11+ (tomllib). No other packages.
 import argparse, shutil, sys, tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent          # fpga-bootcamp/
+ROOT = Path(__file__).resolve().parent.parent          # soc-bootcamp/
 COMP = ROOT / 'components'
 TEMPL = Path(__file__).resolve().parent / 'socgen_templates'
 

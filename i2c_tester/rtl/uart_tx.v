@@ -1,5 +1,5 @@
 // UART transmitter, 8N1, baud from a 32-bit NCO (INC = baud / f_clk * 2^32).
-// Default INC: 115200 baud at 27 MHz (about 4 ppm error).
+// Default INC: 115200 baud at 27 MHz (truncated; -0.04 ppm from INC, the crystal tolerance dominates).
 module uart_tx #(parameter [31:0] INC = 32'd18325193) (
     input  wire       clk,
     input  wire       start,      // 1-cycle pulse while !busy

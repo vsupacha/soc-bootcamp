@@ -30,3 +30,4 @@ content/*.html
 
 # Generated test vectors (components/sim/run_pattern.ps1 regenerates them)
 components/sim/vec/
+/site_libs/
