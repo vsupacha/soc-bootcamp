@@ -1,0 +1,45 @@
+---
+title: "พื้นฐาน FPGA และการออกแบบ SoC"
+subtitle: "จาก LUT และ flip-flop สู่ Cortex-M3 ที่ควบคุมเครื่องทดสอบ UART / I²C"
+---
+
+## FPGA มีอะไรอยู่ข้างใน
+
+Bitstream กำหนดหน้าที่ของบล็อกและเส้นทางเชื่อมต่อใน FPGA เมื่อคอนฟิกแล้ว วงจรหลายส่วนทำงานพร้อมกันได้ เช่น ตัวนับ LED เดินต่อขณะที่วงจร UART กำลังส่งข้อมูล
+
+| ทรัพยากร | หน้าที่ | ตัวอย่างใน bootcamp |
+|---|---|---|
+| **LUT (Look-Up Table)** | เก็บตารางความจริงของฟังก์ชันลอจิก LUT4 หนึ่งตัวมีอินพุต 4 บิต จึงเลือกผลลัพธ์ได้จาก 16 กรณี | ตรวจว่าตัวนับถึงค่าที่ต้องสลับ LED หรือยัง |
+| **Flip-flop (FF)** | เก็บสถานะ 1 บิตและอัปเดตตามขอบ clock | เก็บบิตของตัวนับ สถานะ LED และบิตใน shift register |
+| **Carry chain** | ส่ง carry ระหว่างบิตของวงจรบวกผ่านเส้นทางเฉพาะ | เพิ่มค่าตัวนับหรือบวก phase increment ใน NCO |
+| **Block RAM (Gowin เรียก BSRAM)** | หน่วยความจำเป็นบล็อก อ่านหรือเขียนตาม address | พื้นที่ SRAM ของ Cortex-M3 และหน่วยความจำของ vector engine |
+| **DSP block / DSP slice** | วงจรคำนวณเฉพาะทาง เช่น ตัวคูณและ multiply-accumulate ตามความสามารถของชิป | ใช้ได้กับวงจรประมวลผลตัวอย่าง เช่น FIR filter ตัวนับ LED ใน S1 ใช้การบวกและเปรียบเทียบ |
+| **PLL และ clock network** | PLL สร้าง clock จากสัญญาณอ้างอิงตามอัตราหรือเฟสที่ตั้งไว้ ส่วน clock network กระจาย clock ไปยังวงจร | S1 เริ่มจาก clock 27 MHz ของบอร์ด และใช้อัตราการนับกำหนดจังหวะ LED |
+| **Routing และ I/O bank** | Routing เชื่อมบล็อกภายใน ส่วน I/O เชื่อมกับขาจริงตามข้อกำหนดแรงดันและมาตรฐานสัญญาณ | ไฟล์ `top.cst` ผูกสัญญาณ LED กับขาบอร์ด |
+
+ดูทรัพยากรและข้อจำกัดของบอร์ดจาก [Sipeed Tang Nano 4K](https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-4K/Nano-4K.html) และ [Gowin GW1NS datasheet](https://cdn.gowinsemi.com.cn/DS821E.pdf)
+
+## จากวงจรหนึ่งบล็อกเป็น SoC
+
+SoC รวม CPU, หน่วยความจำ, bus และ peripheral ไว้ในระบบเดียว บน Tang Nano 4K มี Cortex-M3 แบบ **hard core** ที่สร้างมาในชิปแล้ว ส่วน **soft core** คือ CPU ที่สังเคราะห์ลงใน FPGA fabric และใช้ทรัพยากรของ fabric
+
+```{mermaid}
+flowchart LR
+    FW["เฟิร์มแวร์ C<br/>ตั้งค่า สั่งงาน อ่านผล"] --> CPU["Cortex-M3"]
+    CPU <--> MEM["Flash / SRAM"]
+    CPU --> BUS["AHB → APB2"]
+    BUS --> REG["Register map<br/>ตั้งค่า / สั่งเริ่ม / อ่านสถานะ"]
+    REG <--> RTL["Peripheral ใน FPGA<br/>จับเวลา ส่งบิต เก็บผล"]
+    RTL <--> DUT["ขา I/O ↔ อุปกรณ์ที่ทดสอบ"]
+```
+
+**ตัวอย่างการแบ่งงานของเครื่องทดสอบ** ให้ firmware เลือก baud rate วนกวาดค่าทดสอบและสรุปผล ให้ peripheral สร้างจังหวะบิตและสุ่มอ่านสัญญาณตาม clock ฮาร์ดแวร์ Driver ซ่อนรายละเอียดของการอ่านเขียนรีจิสเตอร์ ส่วน register map เป็นสัญญาร่วมกันระหว่าง RTL กับ firmware เช่น รีจิสเตอร์สำหรับตั้งค่า เริ่มทดสอบ และอ่านผล
+
+## ออกแบบก่อนสร้าง
+
+1. **เริ่มจากสิ่งที่ต้องพิสูจน์** เช่น รับข้อมูล UART ได้ในช่วงความคลาด clock ที่กำหนด ระบุข้อมูลทดสอบ ค่าที่คาด และเกณฑ์ผ่าน
+2. **แบ่งบล็อกและกำหนด interface** เลือกงานของ CPU และงานที่ต้องทำตามรอบ clock ระบุ address, register, pin, clock และ reset ของแต่ละบล็อก สัญญาณข้าม clock domain ต้องมีวิธีรับที่เหมาะสม เช่น synchronizer สำหรับสัญญาณสถานะหนึ่งบิต หรือ asynchronous FIFO สำหรับข้อมูลแบบต่อเนื่อง
+3. **ตรวจสองงบ** หลัง synthesis และ place & route อ่าน resource report (LUT, FF, BSRAM, DSP และ I/O) และ timing report เพื่อดูว่าเส้นทางสัญญาณทัน clock ที่ตั้งไว้หรือไม่ ตัวอย่างใน S5 ใช้ BSRAM 8 ก้อนกับ SRAM 16 KB และ 2 ก้อนกับ vector engine จึงถึงขีดจำกัด 10 ก้อนของการออกแบบนี้ตั้งแต่ก่อนขึ้นบอร์ด
+4. **ตรวจตามลำดับ** ให้ testbench ยืนยันพฤติกรรมและจับกรณีผิด ให้รายงาน build ยืนยันทรัพยากรและ timing จากนั้นใช้บอร์ดเก็บหลักฐานที่ simulation ให้ไม่ได้ เช่น รูปคลื่นและผลสื่อสารกับอุปกรณ์จริง
+
+เริ่มดู LUT, FF และ clock จาก [S1: logic blink](s1_dev_tools.qmd) แล้วติดตามเส้นทาง C → bus → GPIO ใน [S2: SoC blink](s2_soc_arch.qmd) และการเพิ่ม peripheral ผ่าน APB2 ใน [S3: custom UART](s3_custom_uart.qmd)

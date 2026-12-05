@@ -14,6 +14,8 @@ website:
         text: หน้าแรก
       - href: content/pbl.qmd
         text: วิธีเรียน
+      - href: content/fpga_soc_concepts.qmd
+        text: พื้นฐาน FPGA และ SoC
       - text: 5 ขั้น
         menu:
           - href: content/s1_dev_tools.qmd
@@ -30,6 +32,8 @@ website:
         menu:
           - href: content/instructor_setup.qmd
             text: เตรียมเครื่องและบอร์ด
+          - href: content/s1_instructor.qmd
+            text: S1 · บันทึกผู้สอน
           - href: content/instructor_assessment.qmd
             text: ตารางเวลาและการประเมิน
     right:
@@ -41,9 +45,12 @@ website:
     contents:
       - index.qmd
       - content/pbl.qmd
+      - content/fpga_soc_concepts.qmd
       - section: "5 ขั้นสู่ชิปทดสอบ"
         contents:
           - content/s1_dev_tools.qmd
+          - content/s1_worksheet.qmd
+          - content/s1_quiz.qmd
           - content/s2_soc_arch.qmd
           - content/s3_custom_uart.qmd
           - content/s4_tunable.qmd
@@ -51,6 +58,7 @@ website:
       - section: "สำหรับผู้สอน"
         contents:
           - content/instructor_setup.qmd
+          - content/s1_instructor.qmd
           - content/instructor_assessment.qmd
       - content/references.qmd
   page-footer:
