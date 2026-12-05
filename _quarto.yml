@@ -13,10 +13,14 @@ website:
   repo-url: https://github.com/vsupacha/soc-bootcamp
   navbar:
     left:
-      - href: index.qmd
-        text: หน้าแรก
-      - href: content/pbl.qmd
-        text: วิธีเรียน
+      - text: SoC Bootcamp
+        menu:
+          - href: index.qmd
+            text: เกริ่นนำ
+          - href: content/pbl.qmd
+            text: วิธีเรียน
+          - href: content/pre_lab.qmd
+            text: เตรียมเครื่อง (Pre-lab)
       - text: ความรู้พื้นฐานของ FPGA และ SoC
         menu:
           - href: content/fpga_soc_concepts.qmd
@@ -26,21 +30,21 @@ website:
       - text: 5 ขั้น
         menu:
           - href: content/s1_dev_tools.qmd
-            text: "S1 · เครื่องมือ: logic blink"
+            text: "P01 · Logic blink"
           - href: content/s2_soc_arch.qmd
-            text: "S2 · สถาปัตยกรรม SoC: blink"
+            text: "P02 · Cortex-M3 blink"
           - href: content/s3_custom_uart.qmd
-            text: "S3 · SoC ปรับแต่ง: hello, world"
+            text: "P03 · Custom UART"
           - href: content/s4_tunable.qmd
-            text: "S4 · peripheral ไม่แน่นอน"
+            text: "P04 · UART shmoo"
           - href: content/s5_custom_chip.qmd
-            text: "S5 · ชิปของเราเอง (Capstone)"
+            text: "P05 · Vector engine"
       - text: ผู้สอน
         menu:
           - href: content/instructor_setup.qmd
             text: เตรียมเครื่องและบอร์ด
           - href: content/s1_instructor.qmd
-            text: S1 · บันทึกผู้สอน
+            text: "P01 · Logic blink — บันทึกผู้สอน"
           - href: content/instructor_assessment.qmd
             text: ตารางเวลาและการประเมิน
     right:
@@ -50,8 +54,14 @@ website:
     style: docked
     search: true
     contents:
-      - index.qmd
-      - content/pbl.qmd
+      - section: SoC Bootcamp
+        contents:
+          - href: index.qmd
+            text: เกริ่นนำ
+          - href: content/pbl.qmd
+            text: วิธีเรียน
+          - href: content/pre_lab.qmd
+            text: เตรียมเครื่อง (Pre-lab)
       - section: ความรู้พื้นฐานของ FPGA และ SoC
         contents:
           - content/fpga_soc_concepts.qmd
@@ -60,14 +70,40 @@ website:
           - content/soc_design.qmd
       - section: "5 ขั้นสู่ชิปทดสอบ"
         contents:
-          - content/s1_dev_tools.qmd
-          - content/s1_worksheet.qmd
-          - content/picoscope_waveforms.qmd
-          - content/s1_quiz.qmd
-          - content/s2_soc_arch.qmd
-          - content/s3_custom_uart.qmd
-          - content/s4_tunable.qmd
-          - content/s5_custom_chip.qmd
+          - section: "P01 · Logic blink"
+            contents:
+              - href: content/s1_dev_tools.qmd
+                text: "บทเรียน"
+              - href: content/s1_worksheet.qmd
+                text: "ใบงาน"
+              - href: content/picoscope_waveforms.qmd
+                text: "วัดสัญญาณด้วย PicoScope"
+              - href: content/s1_quiz.qmd
+                text: "แบบทดสอบ"
+          - section: "P02 · Cortex-M3 blink"
+            contents:
+              - href: content/s2_soc_arch.qmd
+                text: "บทเรียน"
+              - href: content/s2_worksheet.qmd
+                text: "ใบงาน"
+          - section: "P03 · Custom UART"
+            contents:
+              - href: content/s3_custom_uart.qmd
+                text: "บทเรียน"
+              - href: content/s3_worksheet.qmd
+                text: "ใบงาน"
+          - section: "P04 · UART shmoo"
+            contents:
+              - href: content/s4_tunable.qmd
+                text: "บทเรียน"
+              - href: content/s4_worksheet.qmd
+                text: "ใบงาน"
+          - section: "P05 · Vector engine"
+            contents:
+              - href: content/s5_custom_chip.qmd
+                text: "บทเรียน"
+              - href: content/s5_worksheet.qmd
+                text: "ใบงาน"
       - section: "สำหรับผู้สอน"
         contents:
           - content/instructor_setup.qmd

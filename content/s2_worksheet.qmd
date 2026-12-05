@@ -1,0 +1,70 @@
+---
+title: "P02 · Cortex-M3 blink — ใบงาน"
+subtitle: "สร้างเฟิร์มแวร์ อ่าน linker map และไล่จากโค้ด C ไปถึงขา LED"
+---
+
+เปิด Claude Code แบบ **Local** ที่โฟลเดอร์เดียวกับ `skills.md` เตรียม Gowin EDA จาก [Pre-lab](pre_lab.qmd) แล้วให้ Claude ตรวจ Arm GCC ตาม `skills.md` §9 บทนี้ใช้ baseline LED 2 Hz และให้เปลี่ยนเฉพาะเฟิร์มแวร์หลังตรวจ baseline
+
+## P02.1 สร้างเฟิร์มแวร์และ bitstream ก่อนโปรแกรมบอร์ด {#s2-1}
+
+ส่ง prompt นี้ให้ Claude Code
+
+```text
+อ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น และ §9
+ตรวจตำแหน่ง Gowin EDA และ ARM_GCC_BIN สำหรับ arm-none-eabi-gcc
+ถ้าขาดเครื่องมือ ให้รายงานขั้นที่ติดและเสนอวิธีเตรียมตาม §9 ก่อนติดตั้ง
+จากโฟลเดอร์ m3_blink รัน .\run.ps1 -NoProgram เพื่อสร้าง baseline
+แสดงคำสั่งและบรรทัดผลจริง ตรวจว่า m3_blink.fs, blink.elf, blink.bin
+และ blink.map ถูกสร้างจากรอบนี้
+ใช้ blink.map ของรอบล่าสุดทำตาราง .isr_vector, .text, .data, .bss และ _estack
+อ้างบรรทัดของ map พร้อม address และขนาดเท่าที่ไฟล์แสดงตาม P02.2
+ไล่ OUTENSET และ DATAOUT บิต 0 จาก C ผ่าน GPIO0/AHB, top.v และ top.cst ถึง LED ตาม P02.3
+รอทีมอนุมัติก่อนโปรแกรม flash ตาม P02.4
+```
+
+**ควรเห็น:** ขั้น generate IP, build FPGA และ build firmware ใน log พร้อมบรรทัด `Bitstream:` และ `Built blink.bin (... bytes)` ไฟล์ FPGA อยู่ที่ `hw/impl/pnr/m3_blink.fs` ส่วน `blink.elf`, `blink.bin` และ `blink.map` อยู่ใน `fw/` ถ้าเครื่องพร้อมเฉพาะ Arm GCC ให้ทำ **firmware-only** ด้วย `.\run.ps1 -Step fw -NoProgram` แล้วระบุว่ายังไม่มีหลักฐาน build FPGA
+
+## P02.2 อ่าน blink.map ของรอบ build ล่าสุด {#s2-2}
+
+เปิด `m3_blink/fw/blink.map` ด้วย text editor หรือขอให้ Claude ทำตาราง **รายการ | address | ขนาด (ไบต์) | บรรทัดหลักฐาน** จากไฟล์นี้ ตรวจคำตอบด้วย `fw/gowin_m3.ld` และ `fw/startup.c` ถ้า Claude รายงานตัวเลขโดยไม่มีบรรทัดจากไฟล์ ให้ขอหลักฐานก่อนบันทึกผล
+
+| ค้นหาในไฟล์ | ควรเห็นหรืออธิบายได้ |
+|---|---|
+| `Memory Configuration` | `FLASH` เริ่มที่ `0x0000_0000` ขนาด `0x8000` = 32 KiB และ `SRAM` เริ่มที่ `0x2000_0000` ขนาด `0x4000` = 16 KiB |
+| `.text` และ `.isr_vector` | `.text` เริ่มใน flash และครอบ `.isr_vector` ซึ่งเริ่มที่ `0x0000_0000` ให้จดขนาดทั้งคู่จากไฟล์จริง |
+| `.data` | address ตอนรันอยู่ใน SRAM และค่าเริ่มต้นมีตำแหน่งโหลดใน flash ขนาดอาจเป็น 0 ใน baseline |
+| `.bss` | ตัวแปรที่ startup ล้างเป็น 0 อยู่ใน SRAM ให้จด address และขนาดจาก map |
+| `_estack` | `0x2000_4000` คือขอบบนของ SRAM ที่ใช้เป็นค่าเริ่มต้นของ stack pointer ขนาด stack ที่ใช้จริงต้องวัดแยก |
+
+**ตัวอย่างจาก build baseline:** ด้วย Arm GCC 14.3.1 ได้ `.text = 0x100` (256 ไบต์), `.data = 0` และ `.bss = 0x4` (4 ไบต์) ใช้ค่าจาก build ของทีมเป็นคำตอบ ขนาด `.isr_vector` ถูกนับอยู่ใน `.text` และ `.bss` ใช้ RAM โดย startup เป็นผู้ล้างค่า
+
+## P02.3 ไล่จากบรรทัด C ผ่าน GPIO0 ไปถึง LED {#s2-3}
+
+ให้ Claude อ้างบรรทัดจากสี่ไฟล์ในตาราง แล้ววาดแผนผังของทีมเอง ใช้ [แผนผัง P02](s2_soc_arch.qmd) ตรวจลำดับหลังจากไล่ไฟล์แล้ว
+
+| อ่านไฟล์ตามลำดับ | เส้นทางที่ควรได้ |
+|---|---|
+| `m3_blink/fw/main.c` | `GPIO0->OUTENSET = 1u` เปิด output บิต 0 จากนั้น `GPIO0->DATAOUT ^= 1u` อ่านและสลับบิต 0 |
+| `m3_blink/fw/gowin_m3_min.h` | GPIO0 อยู่บน AHB ที่ฐาน `0x4001_0000` บวก offset `0x10` ได้ `OUTENSET` ที่ `0x4001_0010` และบวก `0x04` ได้ `DATAOUT` ที่ `0x4001_0004` ตรวจเส้นทาง AHB ใน `course/mcu_components.md` |
+| `m3_blink/hw/top.v` | พอร์ต `gpioout` ของ Gowin EMPU ขับ `gpio_out[0]` ไปยัง `led` เมื่อ `gpio_oe[0]` เป็น 1 |
+| `m3_blink/hw/top.cst` | `IO_LOC "led" 10;` ผูก port `led` กับขา 10 ของ FPGA |
+
+**ควรอธิบายได้:** โปรแกรมกำหนดเวลารอ ส่วน GPIO เก็บค่า output หลัง CPU เขียนผ่าน AHB และ top-level Verilog ส่งสถานะนั้นไปยังขา LED
+
+## P02.4 โปรแกรม baseline และวัดเมื่อทีมพร้อม {#s2-4}
+
+เมื่อ build ครบและ**ทีม**อนุมัติการเขียน **flash** (ถ้าเรียนในห้อง ให้ผู้สอนอนุญาตก่อน) ให้ Claude ทำตาม `skills.md` §9 จากโฟลเดอร์ `m3_blink` เก็บบรรทัด verify จาก programmer แล้ววัดครึ่งคาบและคาบเต็มตาม [คู่มือ PicoScope](picoscope_waveforms.qmd#scope-led)
+
+**ควรเห็น:** Gowin Programmer รายงาน `Program and Verify firmware successfully` และ LED กะพริบประมาณ **2 Hz** วัดคาบเต็มได้ใกล้ **0.50 s** เทียบกับ baseline 2 Hz ของ P01 ถ้ามีหลักฐานการวัดจากทั้งสองขั้น หากไม่มีบอร์ดหรือยังไม่ได้รับอนุมัติ ให้ส่งหลักฐาน P02.1–P02.3 และระบุการวัดว่า **ยังไม่ได้รัน**
+
+## P02.5 เปลี่ยนเวลาหน่วงแล้ว build เฉพาะเฟิร์มแวร์ {#s2-5}
+
+ให้ Claude สร้างโฟลเดอร์ทดลองใหม่ใน `%TEMP%` แล้วคัดลอก `m3_blink/run.ps1` และไฟล์ต้นฉบับใน `m3_blink/fw/` ไปโดยคงโครงสร้างเดิม เว้นไฟล์ผล build `blink.elf`, `blink.bin` และ `blink.map` เพื่อให้ไฟล์ที่ได้มาจากรอบทดลองนี้
+
+แก้เฉพาะ `delay_ms(250)` เป็น `delay_ms(500)` ใน `fw/main.c` ของสำเนา แล้วรัน `.\run.ps1 -Step fw -NoProgram` จากโฟลเดอร์ทดลอง เก็บ `fw/blink.map` และ log ของรอบนี้ ให้ Claude ตรวจว่า hash ของ `m3_blink/fw/main.c` ใน repo ตรงกันก่อนและหลังทดลอง
+
+**ควรเห็น:** บรรทัด `Built blink.bin (... bytes)` พร้อม map ใหม่ในสำเนา ขั้น build ทำงานเฉพาะเฟิร์มแวร์
+
+ถ้าทีมจะวัดบนบอร์ด ให้คัดลอก baseline bitstream จาก P02.1 ไปที่ `hw/impl/pnr/m3_blink.fs` ในโฟลเดอร์ทดลอง และเทียบ hash กับต้นฉบับก่อนใช้ เมื่อทีมอนุมัติให้เขียน flash (ในห้องเรียนให้ผู้สอนอนุญาตก่อน) จึงรัน `.\run.ps1 -Step fw` จากสำเนาเดียวกัน คำสั่งจะใช้ bitstream เดิมคู่กับเฟิร์มแวร์ที่หน่วง 500 ms ต่อการสลับหนึ่งครั้ง คาดว่าคาบ LED ประมาณ **1.0 s** หรือ **1 Hz**
+
+ส่ง **ตาราง map, แผนผัง C → GPIO0 → LED และ log สองรอบ build** แนบผลวัดเมื่อได้ทดสอบจริง แยกผลที่คาด ผลที่เห็นจากเครื่องมือ และสิ่งที่ยังไม่ได้รัน

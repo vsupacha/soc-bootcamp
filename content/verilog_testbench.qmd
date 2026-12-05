@@ -1,6 +1,6 @@
 ---
 title: "Verilog testbench และ simulation"
-subtitle: "รัน LED blink ของ S1 อ่าน waveform ใน GTKWave แล้วเทียบคาบกับ PicoScope"
+subtitle: "รัน LED blink ของ P01 อ่าน waveform ใน GTKWave แล้วเทียบคาบกับ PicoScope"
 ---
 
 ## Testbench ทำหน้าที่อะไร
@@ -16,19 +16,25 @@ flowchart LR
     VCD --> VIEW["GTKWave<br/>อ่านรูปคลื่น"]
 ```
 
-วงจรตัวอย่างใช้หลักการเดียวกับ S1 โดยสลับ LED หลังนับครบหนึ่งครึ่งคาบ และเพิ่ม reset สำหรับใช้สอน ใน testbench กำหนด `HALF_CYCLES = 4` เพื่อเห็นผลในไม่กี่รอบ ส่วน RTL บนบอร์ด S1 นับ **6,750,000 รอบต่อครึ่งคาบ** ที่ clock 27 MHz
+วงจรตัวอย่างใช้หลักการเดียวกับ P01 โดยสลับ LED หลังนับครบหนึ่งครึ่งคาบ และเพิ่ม reset สำหรับใช้สอน ใน testbench กำหนด `HALF_CYCLES = 4` เพื่อเห็นผลในไม่กี่รอบ ส่วน RTL บนบอร์ด P01 นับ **6,750,000 รอบต่อครึ่งคาบ** ที่ clock 27 MHz
 
 ## รันด้วย Icarus Verilog
 
-ดาวน์โหลด [วงจร s1_blink.v](examples/s1_blink.v) และ [testbench s1_blink_tb.v](examples/s1_blink_tb.v) ไว้โฟลเดอร์เดียวกัน หรือเปิด `content/examples/` จาก repo เตรียม `iverilog`, `vvp` และ `gtkwave` ให้เรียกได้จาก terminal แล้วรันในโฟลเดอร์นั้น
+ถ้าใช้ Claude Code ใน P01 ให้ส่ง prompt จาก [ใบงาน P01](s1_worksheet.qmd) แล้วตรวจว่าคำสั่งและผลที่ Claude รายงานตรงกับขั้นด้านล่าง
+
+ดาวน์โหลด [วงจร s1_blink.v](examples/s1_blink.v) และ [testbench s1_blink_tb.v](examples/s1_blink_tb.v) หรือใช้ไฟล์ใน `content/examples/` ของ repo เตรียม `iverilog`, `vvp` และ `gtkwave` (อยู่ใน OSS CAD Suite) ให้เรียกได้จาก terminal **อย่ารันในโฟลเดอร์ `content/examples/`** เพราะไฟล์ `.vvp` และ `.vcd` จะเข้าไปปนใน repo และเว็บ ให้คัดลอกไปโฟลเดอร์ชั่วคราวก่อน คำสั่งด้านล่างรันจาก root ของ repo
 
 ```powershell
+$sim = Join-Path $env:TEMP 's1_sim'
+New-Item -ItemType Directory -Force $sim | Out-Null
+Copy-Item content\examples\s1_blink.v, content\examples\s1_blink_tb.v $sim
+Set-Location $sim
 iverilog -g2012 -s s1_blink_tb -o s1_blink.vvp s1_blink.v s1_blink_tb.v
 vvp s1_blink.vvp
 gtkwave s1_blink.vcd
 ```
 
-`-s` เลือก top ของ simulation ส่วน `-g2012` เปิด SystemVerilog เพื่อใช้ `$fatal` รายงานความล้มเหลว เมื่อตรวจผ่านควรเห็น `PASS: LED toggles every 4 clock cycles` และได้ไฟล์ `s1_blink.vcd` จาก `$dumpfile` กับ `$dumpvars` ลองเปลี่ยนเฉพาะค่า `HALF_CYCLES` ตอนต่อเข้า DUT เป็น 5 โดยคงค่าที่ testbench ใช้คำนวณเป็น 4 ตัวตรวจควรรายงาน mismatch ที่รอบ 4 แล้วจึงคืนค่าก่อนทำขั้นต่อไป
+`-s` เลือก top ของ simulation ส่วน `-g2012` เปิด SystemVerilog เพื่อใช้ `$fatal` รายงานความล้มเหลว เมื่อตรวจผ่านควรเห็น `PASS: LED toggles every 4 clock cycles` และได้ไฟล์ `s1_blink.vcd` จาก `$dumpfile` กับ `$dumpvars` ลองทำให้ล้มโดยตั้งใจในสำเนาที่ `%TEMP%\s1_sim` แก้**เฉพาะบรรทัดที่ต่อ DUT** จาก `.HALF_CYCLES(HALF_CYCLES)` เป็น `.HALF_CYCLES(5)` และ**อย่าแก้** `localparam integer HALF_CYCLES = 4;` ถ้าแก้ localparam ทั้ง DUT และตัวตรวจจะเปลี่ยนตามกัน ผลจะยังผ่าน (`PASS: LED toggles every 5 clock cycles`) ซึ่งไม่ใช่สิ่งที่ต้องการ เมื่อแก้ถูกที่ ตัวตรวจควรรายงาน `Cycle 4: expected LED=1, got 0` แล้วคัดลอกไฟล์เดิมทับสำเนาก่อนทำขั้นต่อไป
 
 ## อ่าน waveform ใน GTKWave
 
@@ -42,11 +48,11 @@ gtkwave s1_blink.vcd
 
 ## เทียบกับ Tang Nano 4K และ PicoScope
 
-1. โหลด **baseline ของ S1** ตาม [ใบงาน](s1_worksheet.qmd) แล้วต่อช่อง A กับจุดสัญญาณ LED ที่ตรงกับขาชิป 10 ตาม pinout ของบอร์ด ต่อกราวด์โพรบกับ GND ร่วม
-2. เปิด DC coupling ตั้ง timebase เริ่มต้นประมาณ **100 ms/div** และ trigger ขาขึ้นที่กึ่งกลางระดับแรงดันที่สังเกตได้ ใช้ time rulers วัดขอบต่างชนิดที่ติดกันเป็นครึ่งคาบ และขอบขาขึ้นถึงขอบขาขึ้นเป็นหนึ่งคาบ ดู [การตั้ง PicoScope](picoscope_waveforms.qmd)
+1. โหลด **baseline ของ P01** ตาม [ใบงาน](s1_worksheet.qmd) แล้วต่อช่อง A กับจุดสัญญาณ LED ที่ตรงกับขาชิป 10 ตาม pinout ของบอร์ด ต่อกราวด์โพรบกับ GND ร่วม
+2. เปิด DC coupling ตั้ง timebase เริ่มต้นประมาณ **100 ms/div** และ trigger ขาขึ้นที่กึ่งกลางระดับแรงดันที่สังเกตได้ ใช้ time rulers วัดขอบต่างชนิดที่ติดกันเป็นครึ่งคาบ และขอบขาขึ้นถึงขอบขาขึ้นเป็นหนึ่งคาบ ดู [การตั้ง PicoScope](picoscope_waveforms.qmd#scope-setup)
 3. บันทึก **ค่าที่วัดจริง** แยกจากค่าที่คำนวณ ถ้าคาบต่างจากที่คาด ให้เช็กค่า counter, clock, จุดต่อโพรบ และวิธีเลือกขอบก่อนสรุปผล
 
-| สิ่งที่เทียบ | Simulation แบบย่อ (ค่าที่คาด) | บอร์ด S1 (ค่าที่คาด) |
+| สิ่งที่เทียบ | Simulation แบบย่อ (ค่าที่คาด) | บอร์ด P01 (ค่าที่คาด) |
 |---|---:|---:|
 | รอบ clock ต่อการสลับ LED | 4 | 6,750,000 |
 | ครึ่งคาบ (ขอบติดกันต่างชนิด) | 148.152 ns | 0.25 s |

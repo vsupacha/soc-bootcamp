@@ -1,5 +1,5 @@
 ---
-title: "SoC Bootcamp"
+title: "เกริ่นนำ"
 subtitle: "ใช้ AI (Claude + skills.md) ช่วยสร้าง SoC ของเราเองบน FPGA ให้เป็นเครื่องทดสอบและยืนยันการทำงานของการสื่อสารอนุกรม: Sipeed Tang Nano 4K (Cortex-M3 + FPGA)"
 ---
 
@@ -20,19 +20,20 @@ subtitle: "ใช้ AI (Claude + skills.md) ช่วยสร้าง SoC ข
 
 ```{mermaid}
 flowchart LR
-    S1["S1 เครื่องมือ<br/>logic blink"] --> S2["S2 SoC พื้นฐาน<br/>blink จาก C"]
-    S2 --> S3["S3 SoC ปรับแต่ง<br/>hello, world"]
-    S3 --> S4["S4 peripheral<br/>ปรับค่าได้"]
-    S4 --> S5["S5 ชิปของเราเอง<br/>เครื่องทดสอบ"]
+    P01["P01<br/>Logic blink"]
+    P01 --> P02["P02<br/>Cortex-M3 blink"]
+    P02 --> P03["P03<br/>Custom UART"]
+    P03 --> P04["P04<br/>UART shmoo"]
+    P04 --> P05["P05<br/>Vector engine"]
 ```
 
 | ขั้น | ยืนยันอะไร | ผลงาน | เข้าใจอะไร |
 |---|---|---|---|
-| [S1 · เครื่องมือ](content/s1_dev_tools.qmd) | เครื่องมือ HW / SW / tester | **logic blink** (วงจรล้วน) + ตาราง ppm | แหล่งนาฬิกาและการสร้างลอจิก |
-| [S2 · สถาปัตยกรรม SoC](content/s2_soc_arch.qmd) | core / bus / memory / peripheral I/O | **blink** จาก C บน Cortex-M3 | สถาปัตยกรรม SoC และ memory map |
-| [S3 · SoC ปรับแต่ง](content/s3_custom_uart.qmd) | core + UART ของเราบน APB2 | **hello, world** จาก UART ของเรา | การออกแบบระดับบล็อก |
-| [S4 · peripheral ไม่แน่นอน](content/s4_tunable.qmd) | core + peripheral ที่ปรับค่าได้ | แผนภาพ **shmoo** | ความไม่แน่นอนของนาฬิกาและการตอบสนอง |
-| [S5 · ชิปของเราเอง](content/s5_custom_chip.qmd) | SoC เฉพาะงานทั้งชุด + vector engine | **รายงานทดสอบ ADS1115** + demo day | functional test / validation ของการสื่อสารอนุกรม |
+| [P01 · Logic blink](content/s1_dev_tools.qmd) | เครื่องมือ HW / SW / tester | **logic blink** (วงจรล้วน) + ตาราง ppm | แหล่งนาฬิกาและการสร้างลอจิก |
+| [P02 · Cortex-M3 blink](content/s2_soc_arch.qmd) | core / bus / memory / peripheral I/O | **blink** จาก C บน Cortex-M3 | สถาปัตยกรรม SoC และ memory map |
+| [P03 · Custom UART](content/s3_custom_uart.qmd) | core + UART ของเราบน APB2 | **hello, world** จาก UART ของเรา | การออกแบบระดับบล็อก |
+| [P04 · UART shmoo](content/s4_tunable.qmd) | core + peripheral ที่ปรับค่าได้ | แผนภาพ **shmoo** | ความไม่แน่นอนของนาฬิกาและการตอบสนอง |
+| [P05 · Vector engine](content/s5_custom_chip.qmd) | vector engine กับ ADS1115 golden model | **รายงานผล simulation A–D** + demo day | functional test / validation ของการสื่อสารอนุกรม |
 
 ```{mermaid}
 flowchart LR
@@ -47,14 +48,14 @@ flowchart LR
 
 ::: {.callout-note}
 ## เริ่มเรียน
-ก่อนเริ่ม S1 อ่าน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน S1](content/s1_worksheet.qmd) และ [แบบทดสอบ S1](content/s1_quiz.qmd) เมื่อเข้าสู่ S2 ให้อ่าน [การออกแบบ SoC](content/soc_design.qmd)
+เริ่มจาก [Pre-lab: เตรียมเครื่อง](content/pre_lab.qmd) เพื่อติดตั้งและตรวจเครื่องมือ จากนั้นอ่าน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน P01](content/s1_worksheet.qmd) และ [แบบทดสอบ P01](content/s1_quiz.qmd) เมื่อเข้าสู่ P02 ให้อ่าน [การออกแบบ SoC](content/soc_design.qmd)
 
-ผล LED ของ S1–S2 ยืนยันบนบอร์ดแล้ว การรับข้อความ UART ของ S1 ยังรอผลวัด ดู [สถานะการทดสอบ S3–S5](content/instructor_setup.qmd) ก่อนเริ่มใช้บอร์ดในขั้นถัดไป
+ผล LED ของ P01–P02 ยืนยันบนบอร์ดแล้ว การรับข้อความ UART ของ P01 ยังรอผลวัด ดู [สถานะการทดสอบ P03–P05](content/instructor_setup.qmd) ก่อนเริ่มใช้บอร์ดในขั้นถัดไป
 :::
 
 ## ที่ต้องมี
 
 - บอร์ด **Sipeed Tang Nano 4K** และสาย USB-C ที่ส่งข้อมูลได้
-- คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Gowin EDA (Education), Python 3.11+ และ ARM GCC (S1 ใช้ Claude ตรวจให้)
+- คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Gowin EDA (Education), Python 3.11+ และ ARM GCC (P01 ใช้ Claude ตรวจให้)
 - **Claude Code** (หรือ Claude desktop) เปิดในโฟลเดอร์ repo เพื่อใช้ `skills.md` (ดูกติกาใน [วิธีเรียน](content/pbl.qmd))
-- แนะนำ: USB-UART 3.3 V หนึ่งตัวต่อทีม, ADS1115 module + ตัวต้านทาน pull-up 4.7 kΩ สองตัว (S5)
+- สำหรับงานต่อยอดบนบอร์ด: USB-UART 3.3 V และ ADS1115 module พร้อม pull-up ตามผังที่ผู้สอนยืนยันสำหรับ P05

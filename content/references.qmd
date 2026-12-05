@@ -9,8 +9,8 @@ title: "แหล่งอ้างอิงและไฟล์ใน repo"
 | `skills.md` | คู่มือติดตั้งและใช้งานทั้งหมด (ใช้เป็น skill ของ Claude ได้) |
 | `components/` | ส่วนประกอบ generic: register map, RTL, ไดรเวอร์, self-test |
 | `components/GENERIC_SOC.md` | ผลประเมินการสร้าง MCU จากส่วนประกอบ (ตัวเลข LUT/FF/Fmax) |
-| `tools/socgen.py`, `socs/` | ตัวสร้าง SoC และ manifest ตัวอย่าง (`hello_uart` S3, `uart3`/`i2c2_uart` S4, `pattern_i2c` S5) |
-| `components/07_pattern/`, `tools/i2c_vectors.py` | vector engine และตัวสร้าง vector I2C (S5) |
+| `tools/socgen.py`, `socs/` | ตัวสร้าง SoC และ manifest ตัวอย่าง (`hello_uart` P03, `uart3`/`i2c2_uart` P04, `pattern_i2c` P05) |
+| `components/07_pattern/`, `tools/i2c_vectors.py` | vector engine และตัวสร้าง vector I2C (P05) |
 | `components/sim/run_pattern.ps1` | สร้าง vector แล้วรัน simulation ของ vector engine |
 | `course/custom_peripherals.md` | บทเรียนละเอียด: peripheral บน APB2 + ไดรเวอร์ C |
 | `course/mcu_components.md` | memory map, IRQ, ขา และ bank แรงดันของ Tang Nano 4K |

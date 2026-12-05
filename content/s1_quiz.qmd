@@ -1,5 +1,5 @@
 ---
-title: "S1 · แบบทดสอบ logic blink"
+title: "P01 · Logic blink — แบบทดสอบ"
 subtitle: "เลือกหนึ่งคำตอบต่อข้อ และอธิบายเหตุผลสั้น ๆ"
 ---
 

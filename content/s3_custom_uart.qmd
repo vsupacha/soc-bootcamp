@@ -1,31 +1,34 @@
 ---
-title: "S3 · ยืนยัน SoC ที่ปรับแต่งเอง: hello, world"
-subtitle: "core + UART ที่เราออกแบบเองบน APB2: ออกแบบระดับบล็อก แล้วให้ Claude สร้างรายละเอียด"
+title: "P03 · Custom UART"
+subtitle: "อ่าน register map ทดสอบ APB แล้วประกอบ Cortex-M3 กับ custom UART"
+toc-depth: 3
 ---
 
 ::: {.project-card}
-**ยืนยัน:** SoC ที่มี peripheral ของเราเอง (UART บน APB2) ทำงานได้จริง และตอบสองคำถามที่ยังไม่มีใครยืนยัน: ที่อยู่ฐาน APB2 และขั้วของ `master_prst`
-**ผลงาน:** ข้อความ `hello, world` ออกจาก **UART ของเรา** (ไม่ใช่ UART0 ของผู้ผลิต) อ่านได้ด้วย USB-UART
+**ยืนยัน:** ไล่หลักฐานจาก register map และ APB simulation ไปถึง bitstream, เฟิร์มแวร์ และสัญญาณ UART บนบอร์ดเมื่อพร้อม
+**ผลงาน:** ตารางรีจิสเตอร์และผล APB simulation พร้อมหลักฐาน `hello, world` จาก custom UART เมื่อทดสอบบนบอร์ด
 **เข้าใจ:** การออกแบบระดับบล็อก: register map, APB wrapper, ไดรเวอร์, self-test
-**เวลา:** ~5 ชม. · **สถานะ:** simulation ผ่าน, build ถึง bitstream ได้, **ยังไม่ยืนยันบนบอร์ด (ทีมแรกที่ทำได้คือผู้ค้นพบ)** · **ไฟล์:** `socs/hello_uart.toml`, `components/01_sys/`, `components/03_uart_tester/`, `skills.md` §11–12
+**เวลาโดยประมาณ:** 7–9 ชม. สำหรับทีมใหม่ตามรีวิว · **สถานะ:** ยืนยัน APB2 และ self-test จาก LED กะพริบช้าบนบอร์ดเมื่อ 5 ธ.ค. 2026 ส่วนการอ่านสถานะ reset ออก console และข้อความ `hello, world` ที่ขา TX ยังรอวัด · **ไฟล์:** `socs/hello_uart.toml`, `components/01_sys/`, `components/03_uart_tester/`, `skills.md` §11–12
 :::
+
+เปิด [ใบงาน P03](s3_worksheet.qmd) ไปพร้อมบทเรียน รอบแรกใช้ RTL และ driver ที่มีใน repo เป็นตัวอ้างอิง ทีมอ่านสัญญาของบล็อก แล้วใช้ Claude ตรวจ ประกอบ SoC และเพิ่มส่วนส่งข้อความในเฟิร์มแวร์ที่ generate
 
 ## คำถามขับเคลื่อน
 UART0 ใน M3 ใช้ตัวหารจำนวนเต็ม (ที่ clock 27 MHz และเป้าหมาย 115200 baud คลาดประมาณ **+0.16%**) ส่วน custom UART ในบทนี้ให้เฟิร์มแวร์ตั้งอัตรา TX, อัตรา RX และตำแหน่งสุ่มอ่านแยกกันเพื่อทดสอบความคลาดเคลื่อน **เราจะเพิ่มบล็อก UART เข้าไปใน SoC ให้ CPU ตั้งค่าและรับส่งข้อมูลผ่าน APB2 ได้อย่างไร**
 
 ```{mermaid}
 flowchart LR
-    S["สเปกของทีม<br/>register map + เงื่อนไขทดสอบ"] --> C["Claude สร้าง<br/>RTL + ไดรเวอร์ + self-test"]
-    C --> R["ทีมตรวจ<br/>checklist §11.5 + simulation"]
-    R -->|ผ่าน| M["manifest<br/>socs/hello_uart.toml"]
-    M --> G["socgen: ที่อยู่ → HW → BSP → เฟิร์มแวร์"]
-    G --> B["บอร์ด: hello, world"]
-    R -->|ไม่ผ่าน| S
+    S["Register map + เงื่อนไขทดสอบ"] --> RTL["UART RTL + driver ที่มีอยู่"]
+    RTL --> SIM["APB simulation<br/>ID / byte lane / loopback"]
+    SIM -->|ผ่าน| M["socgen --check<br/>ตรวจ manifest"]
+    M --> G["Generate HW + BSP<br/>แล้วเพิ่มข้อความในเฟิร์มแวร์"]
+    G --> BUILD["Build-only<br/>ตรวจผลก่อนโปรแกรม"]
+    BUILD --> B["บอร์ด<br/>ตรวจ self-test และถอด UART"]
 ```
 
 ## สถาปัตยกรรม UART {#uart-architecture}
 
-UART แปลงข้อมูลระหว่าง **ไบต์ขนาน** ที่ CPU อ่านเขียน และ **บิตอนุกรม** บนขา TX/RX ทั้งสองฝั่งตกลง baud rate และรูปแบบเฟรมไว้ล่วงหน้า ตัวอย่างใน S3 ใช้ **8N1** คือ start bit ระดับต่ำ 1 บิต, ข้อมูล 8 บิตส่ง LSB ก่อน, ไม่มี parity และ stop bit ระดับสูง 1 บิต
+UART แปลงข้อมูลระหว่าง **ไบต์ขนาน** ที่ CPU อ่านเขียน และ **บิตอนุกรม** บนขา TX/RX ทั้งสองฝั่งตกลง baud rate และรูปแบบเฟรมไว้ล่วงหน้า ตัวอย่างใน P03 ใช้ **8N1** คือ start bit ระดับต่ำ 1 บิต, ข้อมูล 8 บิตส่ง LSB ก่อน, ไม่มี parity และ stop bit ระดับสูง 1 บิต
 
 ```{mermaid}
 flowchart TB
@@ -48,37 +51,43 @@ flowchart TB
 
 - **TX:** เฟิร์มแวร์เขียนหนึ่งไบต์ลง `TXDATA` บัฟเฟอร์พักไบต์ไว้ก่อน แล้ว shifter ส่งเฟรมออกทีละบิตตาม tick ของ TX
 - **RX:** synchronizer นำสัญญาณเข้ามาใช้ในโดเมน `pclk` จากนั้น RX ตรวจ start bit และเลือกสุ่มหนึ่งครั้งต่อบิตที่ phase ใน `RX_CFG` เมื่อจบเฟรม CPU อ่านไบต์จาก `RXDATA` และตรวจ `RX_VALID` หรือ `FRAME_ERR` จาก `STATUS`
-- **ทดสอบ:** TX NCO และ RX NCO ใช้ `pclk` ร่วมกัน แต่ตั้งค่าอัตรา tick แยกกัน เปิด `LOOP[0]` เพื่อส่ง TX กลับเข้า RX ภายใน แล้วปรับ `INC_RX` กับ `RX_CFG` เพื่อดูขอบเขตผ่านใน [S4](s4_tunable.qmd) เมื่อวัดผ่านขาจริง ให้เทียบเฟรมกับ [PicoScope Serial Decoding](picoscope_waveforms.qmd)
+- **ทดสอบ:** TX NCO และ RX NCO ใช้ `pclk` ร่วมกัน แต่ตั้งค่าอัตรา tick แยกกัน เปิด `LOOP[0]` เพื่อส่ง TX กลับเข้า RX ภายใน แล้วปรับ `INC_RX` กับ `RX_CFG` เพื่อดูขอบเขตผ่านใน [P04](s4_tunable.qmd) เมื่อวัดผ่านขาจริง ให้เทียบเฟรมกับ [PicoScope Serial Decoding](picoscope_waveforms.qmd#scope-uart)
 
 แผนผังอ้างอิง [RTL ของ custom UART](https://github.com/vsupacha/soc-bootcamp/blob/main/components/03_uart_tester/rtl/uart_apb.v)
 
 ## งานร่วมกับ Claude (skills.md §11–12)
-ทีมเขียนสเปกก่อน แล้วจึงสั่ง ตัวอย่าง prompt (ตามแม่แบบ §11.4)
 
-```text
-ใช้ skills.md §11–12 และ components/03_uart_tester เป็นต้นแบบ
-สเปก: UART หนึ่งช่อง ขา tx=41 rx=42, baud เริ่มต้น 115200, register map ตามตารางที่แนบ
-1) socgen --check socs/hello_uart.toml แล้วสรุป slot/ที่อยู่/ขา
-2) เพิ่มใน main.c: หลัง self-test ให้ uartx_puts(UART_A, "hello, world\r\n") ทุก 1 วินาที
-3) build ด้วย run.ps1 -NoProgram รายงาน LUT/FF/CLS เทียบค่าประมาณ
-ห้ามแก้ register map ถ้าจำเป็นให้หยุดแล้วอธิบาย
-```
+กรอกขา อัตรา baud ข้อความ และเกณฑ์ผ่านจาก manifest แล้วใช้ prompt ใน [ใบงาน P03](s3_worksheet.qmd#s3-prompt) เพื่อไล่จาก register map และ APB simulation ไปถึงเฟิร์มแวร์ที่ส่งข้อความ
 
 ## เป้าหมายการเรียนรู้
-- จังหวะ APB (setup → access) และกฎ register map: ID ที่ 0x00, GO ล้างตัวเอง, W1C, ค่า reset ปลอดภัย, `INFO` บอก slot
+- จังหวะ APB (setup → access) และการอ่าน register map จาก ID, status, W1C, `TXDATA`, `RXDATA` และ `INFO`
 - ส่วนประกอบแบบ generic: ไม่มีที่อยู่ในตัว ไดรเวอร์รับ pointer ของ instance
 - ขั้นตอน socgen: manifest → ตรวจ → จัดที่อยู่ → `soc_top.v` + `.cst` → `soc.h` → เฟิร์มแวร์
 - ทดสอบตัวทดสอบ: self-test แบบ loopback ภายในก่อนต่อสายจริง
 
-## เช็กพอยต์
-| # | งาน | หลักฐาน |
-|---|---|---|
-| 3.1 | อ่าน register map ของ `03_uart_tester` แล้วอธิบายทุกรีจิสเตอร์ | สรุปหนึ่งหน้า |
-| 3.2 | `components/sim/tb_apb.v`: SYS ID, byte lane, UART loopback | ผล simulation 0 error |
-| 3.3 | `socgen --check` + manifest ผิดโดยตั้งใจ 2 แบบ (ชนขา, ขา 1.8 V) | error + คำอธิบาย |
-| 3.4 | build + โปรแกรม | **ไฟกะพริบช้า** = APB2 base ถูก + self-test ผ่าน |
-| 3.5 | `hello, world` จาก UART_A (ขา 41) ไปยัง USB-UART | ภาพหน้าจอเทอร์มินัล |
-| 3.6 | อ่าน `SYS->STATUS` บิต 5 แล้วสรุปขั้วของ `master_prst` | ข้อความจาก console |
+## ขั้นตอน P03
+
+### P03.1 อ่าน register map และทำนายเส้นทางหนึ่งไบต์
+
+ตาราง offset, access และผลของ `TXDATA` / `RXDATA` [เปิดใบงาน P03.1](s3_worksheet.qmd#s3-1)
+
+### P03.2 จำลอง APB setup/access และ UART loopback
+
+`Result: 0 error(s)` พร้อม SYS/UART ID และ byte lane ตามใบงาน [เปิดใบงาน P03.2](s3_worksheet.qmd#s3-2)
+
+### P03.3 ตรวจ manifest ปกติและตัวอย่างที่จงใจใส่ข้อผิดพลาด
+
+SYS slot 1, UART_A slot 2 และตัวอย่าง error ขาชนจาก manifest ทดสอบ [เปิดใบงาน P03.3](s3_worksheet.qmd#s3-3)
+
+### P03.4 Generate, เพิ่มข้อความและ build-only
+
+`SOC_MAP.md`, BSP, bitstream และ `fw/soc.bin` [เปิดใบงาน P03.4](s3_worksheet.qmd#s3-4)
+
+### P03.5 เมื่อได้รับอนุมัติ โปรแกรมและวัด custom UART
+
+คาดว่า self-test ผ่านและอ่าน `hello, world` ที่ TX ของ UART_A หลัง reset [เปิดใบงาน P03.5](s3_worksheet.qmd#s3-5)
+
+แยกผลจำลอง ผล build และผลบนบอร์ดในรายงาน ถ้ายังไม่มีบอร์ดหรือจุดต่อยังรอยืนยัน ให้ส่งผลถึง P03.4 และระบุ P03.5 ว่า **ยังไม่ได้รัน** ผล self-test เดิมยืนยันว่า peripheral ทำงานและไม่ค้างใน reset ส่วนการอ่าน `SYS->STATUS` บิต 5 ยังรอทดสอบผ่าน console
 
 ## เลือกเองได้
 - เพิ่มรีจิสเตอร์ใหม่ 1 ตัวใน UART (เช่น ตัวนับไบต์ที่ส่ง) โดยเขียนแถว register map เองก่อน

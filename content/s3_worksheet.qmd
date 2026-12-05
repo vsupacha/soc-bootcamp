@@ -1,0 +1,111 @@
+---
+title: "P03 · Custom UART — ใบงาน"
+subtitle: "อ่าน register map ตรวจจังหวะ APB และประกอบ UART ด้วย socgen"
+---
+
+เปิด Claude Code แบบ **Local** ที่โฟลเดอร์เดียวกับ `skills.md` และใช้ UART RTL กับ driver ที่มีอยู่ ดู [สถาปัตยกรรม UART ในบทเรียน P03](s3_custom_uart.qmd#uart-architecture) ก่อนเริ่ม
+
+## Prompt สำหรับ P03 {#s3-prompt}
+
+```text
+อ่าน skills.md §11–12, components/03_uart_tester/README.md และ socs/hello_uart.toml
+เป้าหมาย: ส่ง "hello, world" หนึ่งครั้งหลัง self-test ผ่านจาก UART_A
+ให้ตรวจ register map กับ RTL และรัน APB simulation ตามใบงานก่อน
+จากนั้นใช้ socgen ตรวจ manifest และรายงาน slot, address, pin และทรัพยากร
+ถ้ามี soc_builds/hello_uart อยู่แล้วให้หยุดก่อน generate ทับ
+เมื่อ generate แล้ว เพิ่มเฉพาะส่วนส่งข้อความใน fw/main.c และรัน -NoProgram
+รายงานคำสั่ง ผลจริง และขั้นที่ยังไม่ได้รัน หยุดก่อนโปรแกรมบอร์ด
+```
+
+## P03.1 อ่าน register map แล้วทำนายการส่งหนึ่งไบต์ {#s3-1}
+
+ให้ Claude เทียบ `components/03_uart_tester/uartx_regs.h`, README และ `rtl/uart_apb.v` ทีมบันทึก offset, สิทธิ์อ่านเขียน และผลข้างเคียงจาก RTL
+
+| Offset | รีจิสเตอร์ | สิ่งที่ควรอธิบายได้ |
+|---|---|---|
+| `0x00` | `ID` | อ่านได้ `0x5541_5254` หรือ `UART` |
+| `0x08` | `STATUS` | ดู `TX_BUSY` ก่อนเขียน และ `RX_VALID` ก่อนอ่าน ส่วนแฟล็ก error ที่เป็น W1C ล้างโดยเขียน 1 ลงบิตนั้น |
+| `0x10` / `0x14` / `0x18` | `INC_TX` / `INC_RX` / `RX_CFG` | ตั้งอัตรา TX, อัตรา oversampling RX และตำแหน่งสุ่ม |
+| `0x1C` | `TXDATA` | การเขียนส่งข้อมูล 8 บิตเข้าสู่ TX buffer |
+| `0x20` | `RXDATA` | การอ่านคืนไบต์ที่รับมาและล้าง `RX_VALID` |
+| `0x24` | `LOOP` | บิต 0 เลือกส่ง TX กลับเข้า RX ภายใน |
+| `0x38` | `INFO` | อ่านข้อมูลรุ่น, instance และ slot เพื่อตรวจว่าคุยกับบล็อกที่ตั้งใจ |
+
+**ควรอธิบายได้:** `uartx_puts()` ส่งทีละไบต์ผ่าน `TXDATA` และวงจร TX แปลงไบต์เป็นบิตตามเฟรม 8N1 ถ้า `UART_A` มีฐาน `0x4000_2500` การเขียน `TXDATA` จาก CPU จะใช้ address `0x4000_251C` ส่วน testbench ส่งเฉพาะ offset `0x1C` ให้ UART wrapper
+
+## P03.2 จำลอง APB และตรวจ loopback {#s3-2}
+
+เปิด task `wr` ใน `components/sim/tb_apb.v` แล้ววาดรูปคลื่นการเขียนหนึ่งไบต์ไปที่ offset `0x1C` อ่านพื้นฐานเพิ่มได้ใน [บท APB ในคู่มือ custom peripherals](https://github.com/vsupacha/soc-bootcamp/blob/main/course/custom_peripherals.md#4-apb-in-ten-minutes-read-level)
+
+| ช่วง | `PSEL` | `PENABLE` | `PWRITE` | ที่อยู่และข้อมูล |
+|---|---:|---:|---:|---|
+| Setup | 1 | 0 | 1 | วาง `PADDR = 0x1C` และไบต์ใน `PWDATA` |
+| Access | 1 | 1 | 1 | คงที่อยู่และข้อมูลไว้จน transfer เสร็จ ใน UART ตัวอย่าง `PREADY` เป็น 1 |
+
+ให้ Claude รันจาก root ของ repo โดยใช้ไฟล์ตามด้านล่าง เปิดโหมด **Verilog 2005** เพราะ testbench ใช้ชื่อ task `expect` ซึ่งเป็นคำสงวนใน SystemVerilog
+
+```powershell
+$sources = @(
+    'components/sim/tb_apb.v'
+    'components/01_sys/rtl/sys_apb.v'
+    'components/03_uart_tester/rtl/uart_apb.v'
+    'components/04_i2c_tester/rtl/i2ct_apb.v'
+    'i2c_tester/rtl/i2c_tester.v'
+    'i2c_tester/rtl/ads1115_model.v'
+)
+$sim = Join-Path $env:TEMP 'socbc_tb_apb.vvp'
+iverilog -g2005 -s tb_apb -o $sim $sources
+if ($LASTEXITCODE -ne 0) { throw 'APB compilation failed' }
+vvp -n $sim
+```
+
+**ควรเห็น:** `SYS ID = 53595330`, `SYS byte lane 2 = 00ab0000`, `UART ID = 55415254` และบรรทัดท้าย `Result: 0 error(s)` ในแถว 0 ppm ของ UART shmoo จุดสุ่ม phase 8 ควรเป็น `#` ซึ่งหมายถึงรับถูก 4 ไบต์จาก 4 ไบต์ บรรทัด `SYS STATUS` ใช้ค่า `prst_raw` ที่ testbench ป้อน จึงใช้เป็นหลักฐานของ simulation เท่านั้น
+
+## P03.3 ตรวจ manifest โดยยังไม่สร้างไฟล์ {#s3-3}
+
+ให้ Claude รันสองคำสั่งนี้จาก root ของ repo
+
+```powershell
+python tools\socgen.py socs\hello_uart.toml --check
+python tools\socgen.py socs\fail\too_many_pins.toml --check
+```
+
+**ควรเห็น:** manifest ปกติแสดง **SYS slot 1 ที่ `0x40002400`**, **UART_A slot 2 ที่ `0x40002500`**, `tx=41, rx=42` และ console UART0 `tx=44` นี่คือผังที่ generator วางไว้สำหรับ revision นี้ ให้ผู้สอนตรวจจุดต่อบนบอร์ดก่อนใช้จริง ส่วน manifest ทดสอบควรรายงานอย่างน้อยว่าขา **40 ถูกใช้ซ้ำ** และขา **9 สงวนไว้สำหรับ DONE**
+
+## P03.4 Generate, เพิ่มข้อความ และ build-only {#s3-4}
+
+ให้ Claude ตรวจโฟลเดอร์ output ก่อน หากมี `soc_builds/hello_uart/` อยู่แล้วให้เก็บงานเดิมและขออนุมัติก่อนรัน generator ซ้ำ เพราะ generator เขียนทับ `fw/main.c`
+
+```powershell
+python tools\socgen.py socs\hello_uart.toml
+```
+
+**ควรเห็นหลัง generate:** `soc_builds/hello_uart/SOC_MAP.md`, `hw/soc_top.v`, `hw/soc.cst`, `fw/bsp/soc.h` และ `fw/main.c` ให้ตรวจว่า `UART_A` ใน `soc.h` ชี้ไปที่ฐานเดียวกับผล `--check`
+
+ให้ Claude เพิ่มโค้ดนี้ใน `fw/main.c` ของผล generate ต่อจากบรรทัดรายงานผล `soc_check` และก่อนลูปกะพริบ LED ข้อความจะส่งหนึ่งครั้งหลัง self-test ผ่านและส่งอีกครั้งเมื่อ reset
+
+```c
+if (fails == 0 && uartx_puts(UART_A, "hello, world\r\n") != 0) {
+    con_puts("UART_A: TX timeout\r\n");
+}
+```
+
+```powershell
+.\soc_builds\hello_uart\run.ps1 -NoProgram
+```
+
+**ควรเห็นหลัง build:** บรรทัด `Bitstream:` ชี้ไปที่ `hw/impl/pnr/hello_uart.fs` และ `Built soc.bin (... bytes)` สำหรับ firmware ให้เก็บตัวเลข LUT, FF และ BSRAM ที่เครื่องมือรายงานเทียบกับค่าประมาณจาก `--check` แยกสองชุดให้ชัด ถ้าเครื่องมีเพียง Arm GCC ใช้ `-Step fw -NoProgram` เพื่อยืนยันเฉพาะเฟิร์มแวร์
+
+## P03.5 โปรแกรมเมื่อพร้อม แล้ววัดที่ช่องสัญญาณถูกต้อง {#s3-5}
+
+ให้ทีมตรวจขา TX และ GND จาก `SOC_MAP.md` เทียบกับ pinout ของบอร์ด และยืนยันว่าอุปกรณ์รับ UART รองรับสัญญาณ 3.3 V ในห้องเรียนให้ผู้สอนช่วยยืนยันจุดต่อและระดับสัญญาณ เมื่อทีมตรวจครบและอนุมัติให้เขียน flash แล้ว จึงให้ Claude โปรแกรมตาม `skills.md` §12
+
+เปิด USB-UART หรือ [PicoScope Serial Decoding](picoscope_waveforms.qmd#scope-uart) ที่ TX ของ **UART_A** ตั้ง **115200, 8N1** แล้ว reset เพื่อจับข้อความ หากต้องอ่านตาราง self-test ให้ย้ายเครื่องรับไปที่ TX ของ **UART0 console** ตาม `SOC_MAP.md`
+
+| หลักฐาน | ผลที่คาดบนบอร์ด |
+|---|---|
+| Programmer | `Program and Verify firmware successfully` |
+| LED และ console | ไฟช้าประมาณ **1 Hz** และ `RESULT: ALL PASS` เมื่อ self-test ผ่าน ไฟเร็วประมาณ **5 Hz** ให้ดูแถว `FAIL` หรือ `NO-ID` ใน console |
+| TX ของ UART_A | จับหรือถอดได้ `hello, world` หนึ่งครั้งหลัง reset เมื่อ self-test ผ่าน |
+
+ถ้า LED ค้าง ให้ตรวจการโปรแกรม ไฟเลี้ยง clock และ reset ก่อน ถ้า LED ช้าแต่ไม่มีข้อความ ให้ตรวจว่าจับช่อง UART_A ตั้ง 115200 8N1 และเริ่มจับก่อน reset หากยังไม่มีหลักฐานบนบอร์ด ให้ส่งตารางรีจิสเตอร์ ผล APB simulation ผัง socgen และผล build พร้อมระบุการวัดว่า **ยังไม่ได้รัน**

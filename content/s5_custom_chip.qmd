@@ -1,92 +1,102 @@
 ---
-title: "S5 · ชิปของเราเองทั้งชุด: เครื่องทดสอบการสื่อสารอนุกรม (Capstone)"
-subtitle: "สร้าง SoC เฉพาะงานเพื่อทดสอบและยืนยันการทำงาน (functional test / validation) ของชิปที่สื่อสารแบบอนุกรม"
+title: "P05 · Vector engine"
+subtitle: "พิสูจน์เครื่องทดสอบ I²C ด้วย vector engine และ ADS1115 golden model"
+toc-depth: 3
 ---
 
 ::: {.project-card}
-**ยืนยัน:** SoC ที่ทีมกำหนดเองทั้งชุด (core + peripheral ที่ปรับค่าได้ + **vector engine**) ทดสอบชิปจริงได้ และเชื่อผลได้เพราะทดสอบตัวทดสอบแล้ว
-**ผลงาน:** รายงานผลทดสอบหนึ่งหน้าของ ADS1115 (ผ่าน/ไม่ผ่าน + หลักฐาน) และสาธิตในวัน demo day
-**เข้าใจ:** การทดสอบแบบ ATE: สัญญาณเป็นข้อมูล (bit pattern) บันทึก เปรียบเทียบ และกวาดค่า
-**เวลา:** ~1.5 วัน · **สถานะ:** vector engine ผ่าน simulation กับ golden model และ `socs/pattern_i2c.toml` build ถึง bitstream แล้ว ยังไม่ทดสอบบนบอร์ด · **ไฟล์:** `components/07_pattern/`, `tools/i2c_vectors.py`, `components/04_i2c_tester/`
+**ยืนยัน:** vector engine อ่าน ADS1115 golden model ได้ จับค่าคาดที่จงใจให้ผิดได้ และแสดงขอบเขตการอ่านเมื่อเปลี่ยน timing
+**ผลงาน:** รายงานผล simulation หนึ่งหน้าและสาธิตจาก log พร้อมหลักฐานการต่อยอดบนบอร์ดเมื่อทดสอบจริง
+**เข้าใจ:** เครื่องทดสอบสร้างสัญญาณ บันทึก เทียบกับค่าคาด และกวาดเวลาเพื่อหาขอบเขตที่ผ่านได้อย่างไร
+**สถานะ:** vector engine ผ่าน simulation กับ golden model และเคย build `socs/pattern_i2c.toml` ถึง bitstream ส่วนการทดสอบ vector engine กับ ADS1115 จริงบนบอร์ดยังรอ
 :::
 
+ทำ [ใบงาน P05](s5_worksheet.qmd) เพื่อเก็บผล A–D และใช้เป็นหลักฐานก่อนต่อกับชิปจริง
+
 ## คำถามขับเคลื่อน
-ชิปที่ซื้อมาสื่อสารถูกต้องตาม datasheet ทุกกรณีหรือไม่ **เราจะสร้าง "ชิปทดสอบ" ของเราเองที่ปล่อยสัญญาณ I2C ทุกจังหวะตามที่ต้องการ (รวมถึงแบบผิดโดยตั้งใจ) บันทึกสิ่งที่ชิปตอบ แล้วตัดสินผ่าน/ไม่ผ่านได้อย่างไร**
+
+ก่อนใช้เครื่องทดสอบตัดสินชิปจริง **เราจะยืนยันอย่างไรว่าเครื่องตรวจได้ทั้งเมื่อ SDA ตรงตามค่าคาด เมื่อจงใจให้ค่าคาดผิด และเมื่อข้อมูลมาช้า**
 
 ## แนวคิด: สัญญาณอนุกรมคือข้อมูล
-บัสอนุกรมทุกแบบคือลำดับสถานะของขา vector engine (`07_pattern`) เล่น **vector** ทีละ *step* บนขา open-drain 4 ช่อง แต่ละ step ของแต่ละขามีรหัส 2 บิต
+
+Vector engine (`07_pattern`) เล่น vector ทีละ *step* บนขา open-drain 4 ช่อง การทดลองนี้ใช้ช่อง 0 เป็น SCL และช่อง 1 เป็น SDA แต่ละช่องใช้รหัส 2 บิตต่อ step
 
 | รหัส | ความหมาย |
 |---|---|
 | D0 | ดึงขาลง |
-| D1 | ปล่อยขา (pull-up ดึงขึ้น) ไม่ตรวจ |
-| E0 / E1 | ปล่อยขา แล้ว **ตรวจว่าเป็น 0 / 1** ตอนจบ step |
+| D1 | ปล่อยขาให้ pull-up ดึงขึ้น ข้ามการตรวจค่าใน step นี้ |
+| E0 / E1 | ปล่อยขาแล้วตรวจว่าเป็น 0 หรือ 1 ที่ปลาย step |
 
-ทุก step บันทึกค่าขาลงหน่วยความจำ (เป็น logic analyzer ในตัว) และนับจุดที่ไม่ตรงกับที่คาด อัตรา step มาจาก NCO จึง **หนึ่ง step = หนึ่งจุดสุ่มภายในบิต I2C** เช่น 16 จุดต่อบิต แล้วเลือกได้ว่าจะตรวจบิตของชิปที่จุดไหน
+NCO กำหนดอัตราของ step และ generator กำหนดว่าเมื่อไรต้องตรวจ SDA เครื่องบันทึกระดับ SCL/SDA และนับจุดที่ต่างจากค่าคาด
 
 ```{mermaid}
 flowchart LR
-    P["tools/i2c_vectors.py<br/>START, ที่อยู่, ACK, ข้อมูล, STOP"] --> V["vector<br/>1024 steps"]
-    V --> E["vector engine<br/>step = NCO"]
-    E -- "SCL / SDA (open-drain)" --> D["ADS1115<br/>หรือ golden model"]
-    D --> E
-    E --> R["บันทึกคลื่น + FAIL_COUNT<br/>FIRST_FAIL, FAIL_CH"]
+    SCRIPT["i2c_vectors.py<br/>คำสั่งอ่าน I²C"] --> VECTOR["Vector<br/>D0 / D1 / E0 / E1"]
+    VECTOR --> ENGINE["Vector engine<br/>เล่นและอ่านที่ปลาย step"]
+    ENGINE -->|"SCL / SDA"| CHIP["ADS1115 golden model"]
+    CHIP -->|"SDA ที่ตอบ"| ENGINE
+    ENGINE --> RESULT["Capture + FAIL_COUNT<br/>FIRST_FAIL"]
 ```
 
-## หลักฐานจาก simulation (`components/sim/run_pattern.ps1`)
-- อ่านรีจิสเตอร์ config ของ golden model ADS1115 (คาด 0x8583) จาก vector 200 steps → **ผ่าน** และพิมพ์คลื่น SCL/SDA ที่บันทึกได้
-- แก้ค่าคาดผิด 1 บิตโดยตั้งใจ → เครื่อง **จับได้** ที่ step 125
-- กวาดจุดสุ่ม 0–15 ของบิตที่ชิปส่ง เทียบกับ tVD ของ model:
+## อ่านผล A–D จาก simulation
 
-| tVD ของ model (cycles) | จุดสุ่ม 0 … 15 (`#` ผ่าน) | ข้อมูลพร้อมเมื่อ |
+| กรณี | สิ่งที่ทดสอบ | ผลที่ควรเห็น |
 |---|---|---|
-| 0 | `################` | จุด 0 |
-| 40 | `..##############` | จุด 2 |
-| 80 | `.....###########` | จุด 5 |
-| 120 | `.......#########` | จุด 7 |
-| 160 | `................` | ไม่ทันก่อน SCL ขึ้น |
+| **A · Loopback** | ต่อช่องภายในและกำหนด mismatch 1 จุด | `fails=1`, `first_fail_step=2` |
+| **B · อ่านปกติ** | อ่าน config register ของ golden model ด้วย vector 200 step | `0x8583`, `fails=0`, `PASS` และ log ของระดับ SCL/SDA |
+| **C · จงใจให้ผิด** | พลิกค่าคาดบน SDA หนึ่งบิต โดยเก็บ model เดิม | `fails=1`, `first_fail_step=125`, `caught` |
+| **D · กวาด timing** | เปลี่ยนความหน่วง `tVD` ของ model และตรวจ SDA ที่ phase 0–15 | phase แรกที่ผ่านเลื่อนไปจาก **0 → 2 → 5 → 7** แล้วไม่มี phase ผ่านที่ 160 cycles |
 
-## งานร่วมกับ Claude (skills.md §11–12)
+ผลสุดท้าย `Result: 0 error(s)` หมายถึง testbench ตรวจผลได้ตามที่กำหนด รวมถึงการจับ mismatch ใน A และ C กรณี D ให้ทีมอ่านว่าขอบเขตการรับเลื่อนไปอย่างไรเมื่อความหน่วงเพิ่ม ดูตารางทุก phase ใน [ใบงาน P05](s5_worksheet.qmd)
+
+## งานร่วมกับ Claude (skills.md §12–13)
+
 ```text
-ใช้ skills.md §11–12, components/07_pattern/README.md
-1) สร้าง vector ทดสอบ ADS1115: เขียน config 0x8483 แล้วอ่านกลับ, 16 จุดต่อบิต
-   ด้วย tools/i2c_vectors.py (เพิ่มฟังก์ชันเขียนถ้ายังไม่มี) ตรวจใน simulation ก่อน
-2) เฟิร์มแวร์: กวาดจุดสุ่ม 0..15 พิมพ์แถว shmoo และ FIRST_FAIL ทางพอร์ตอนุกรม
-3) สร้าง vector ผิดโดยตั้งใจ 3 แบบ (NACK, glitch บน SCL, STOP หาย) และทำนายผลก่อนรัน
-ห้ามแก้ register map ของ 07_pattern
+อ่าน skills.md §12–13, components/07_pattern/README.md และ tb_pattern.v
+รัน components/sim/run_pattern.ps1 ตาม §13 ใช้ตัวอ่าน ADS1115 golden model เดิม
+เก็บ log A–D อธิบายผลอ่าน 0x8583, FIRST_FAIL ของค่าคาดที่จงใจให้ผิด
+และ phase แรกที่ผ่านของแต่ละค่า tVD เทียบกับคำทำนายของทีม
+ใช้ --check ตาม §12 เพื่อเทียบงบ BSRAM ในใบงาน
+รันเฉพาะ simulation และ manifest check แล้วรายงานหลักฐานที่ได้จริง
 ```
 
 ## เป้าหมายการเรียนรู้
-- เครื่องทดสอบแบบ ATE: stimulus + expected + capture, functional test vs parametric test
-- **ทดสอบตัวทดสอบ:** LOOP self-test, golden model ที่รู้ค่า, vector ที่ผิดโดยตั้งใจต้องถูกจับได้
-- ความละเอียดของการวัด (1 จุด = 1/16 บิต) และเมื่อใดควรใช้ `04_i2c_tester` (ละเอียดระดับ cycle) แทน
-- งบทรัพยากรของชิปเต็ม: block RAM 10 ก้อน (M3 SRAM 16 KB ใช้ 8, vector engine ใช้ 2)
-- งานไฟฟ้าจริง: open-drain, pull-up 4.7 kΩ, rise time, bank 3.3 V
 
-## เช็กพอยต์
-| # | งาน | หลักฐาน |
-|---|---|---|
-| 5.1 | `run_pattern.ps1` ผ่าน แล้วอธิบายผล A–D ทุกบรรทัด | ผล simulation |
-| 5.2 | ออกแบบ manifest ของทีม (เริ่มจาก `socs/pattern_i2c.toml`) แล้วลองเพิ่ม vector engine ตัวที่สอง | error BSRAM ที่อธิบายได้ + วิธีแก้ |
-| 5.3 | build + โปรแกรม | ไฟกะพริบช้า (รวม `pat_selftest`) |
-| 5.4 | ต่อ ADS1115 (pull-up 4.7 kΩ) ดู rise time ด้วยสโคป | ภาพสัญญาณ |
-| 5.5 | functional test: อ่าน/เขียน/อ่านกลับ + vector ผิดโดยตั้งใจ 3 แบบ | ตารางผล คาด vs ได้ |
-| 5.6 | parametric: shmoo จุดสุ่ม → tVD ของชิปจริง ทำซ้ำ N ครั้ง เทียบกับ `04_i2c_tester` | ค่าเฉลี่ย ± ส่วนเบี่ยงเบน |
-| 5.7 | ตัดสินเทียบสเปก แล้วเขียนรายงาน | รายงาน 1 หน้า |
+- เชื่อม stimulus, ค่าคาด และข้อมูลที่จับได้เข้ากับเงื่อนไขผ่าน
+- ใช้ golden model และกรณีจงใจให้ผิดตรวจความน่าเชื่อถือของตัวทดสอบ
+- อ่าน timing sweep ตามความละเอียดทีละ phase และเข้าใจว่าเมื่อใดควรใช้ `04_i2c_tester` ที่ตั้ง timing ละเอียดระดับรอบ clock
+- ตรวจงบ BSRAM ร่วมกันระหว่าง SRAM ของ Cortex-M3 และหน่วยความจำของ vector engine
 
-ใช้ [การทดลอง I²C Serial Decoding ใน PicoScope](picoscope_waveforms.qmd) เก็บตาราง address, R/W, ข้อมูล และ ACK/NACK ควบคู่กับรูปคลื่น วัด rise time จากช่อง analog ในเช็กพอยต์ 5.4
+## ขั้นตอน P05
 
-## เลือกเองได้
-- โปรโตคอลอื่นด้วย vector engine เดิม (SPI โหมด 0 ช้า ๆ, 1-Wire, หรือ UART ที่ baud ผิดเพี้ยน) โดยไม่สร้าง RTL ใหม่
-- ออกแบบ component ใหม่ตามกฎ `components/README.md` (เช่น ช่อง push-pull) แล้วให้ socgen ประกอบ
+### P05.1 รัน testbench และตรวจ loopback A
 
-## วิพากษ์และแก้ไข
-- "ทบทวนโดยเพื่อน": อีกทีมพยายามหักล้างข้อสรุป (ออฟเซ็ต, ความละเอียด, ทำซ้ำได้ไหม, vector ผิดโดยตั้งใจครอบคลุมพอไหม) ทีมแก้ก่อน demo day
+พบ mismatch ที่ step 2 ตามที่ตั้งใจ และ `Result: 0 error(s)` [เปิดใบงาน P05.1](s5_worksheet.qmd#s5-1)
+
+### P05.2 ตรวจอ่านปกติ B
+
+`0x8583`, `PASS` และระดับ SCL/SDA ที่จับได้ [เปิดใบงาน P05.2](s5_worksheet.qmd#s5-2)
+
+### P05.3 ตรวจค่าคาดผิด C
+
+`caught` ที่ step 125 [เปิดใบงาน P05.3](s5_worksheet.qmd#s5-3)
+
+### P05.4 อ่านตารางกวาด timing D
+
+phase แรกที่ผ่าน 0, 2, 5, 7 และไม่มีจุดผ่านที่ 160 cycles [เปิดใบงาน P05.4](s5_worksheet.qmd#s5-4)
+
+### P05.5 ตรวจงบ BSRAM สอง manifest
+
+`10/10` และ `BSRAM 12 > device 10` [เปิดใบงาน P05.5](s5_worksheet.qmd#s5-5)
+
+### P05.6 สรุปผลสำหรับ demo
+
+ตารางคาดเทียบจริงพร้อมข้อสรุปจากหลักฐาน [เปิดใบงาน P05.6](s5_worksheet.qmd#s5-6)
+
+## ต่อยอดบนบอร์ด {#s5-hardware-extension}
+
+เมื่อผู้สอนยืนยันผังขาและค่า pull-up ให้ใช้ [I²C Serial Decoding ใน PicoScope](picoscope_waveforms.qmd#scope-i2c) เก็บ address, R/W, ข้อมูล และ ACK/NACK ควบคู่กับรูปคลื่น รวมถึงวัด rise time จากช่อง analog กำหนดค่าที่คาดของ ADS1115 จริงจากการตั้งค่าชิปและ datasheet ก่อนทดสอบ
 
 ## Demo day
-- สาธิตสด 5 นาที: ต่อชิป → รัน → ผ่าน/ไม่ผ่าน + คลื่นที่บันทึกได้ + อธิบายหลักฐาน
-- กรรมการถามเรื่องความน่าเชื่อถือของเครื่องทดสอบ ([เกณฑ์ประเมิน](instructor_assessment.qmd))
 
-## สะท้อนคิด
-1. vector engine กับ tester เฉพาะโปรโตคอล (`04_i2c_tester`) ต่างกันอย่างไร เมื่อไรควรใช้แบบไหน
-2. ส่วนใดของงานที่ Claude ช่วยมากที่สุด และส่วนใดที่ทีมต้องคิดเองทั้งหมด
+สาธิต 5 นาทีโดยรันหรือเปิด log simulation ชี้ผล B และ C แล้วอธิบายตาราง D ให้เพื่อนทบทวนว่าค่าที่คาดมาจากไหน จุดใดจงใจให้ผิด และความละเอียดจำกัดที่เท่าไร ถ้ามีผลบนบอร์ดให้แสดงเป็นหลักฐานเสริม [เกณฑ์ประเมิน](instructor_assessment.qmd)

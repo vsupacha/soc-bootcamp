@@ -1,0 +1,67 @@
+---
+title: "Pre-lab · เตรียมเครื่องก่อนเริ่ม SoC Bootcamp"
+subtitle: "ติดตั้ง Python กับ Gowin EDA ผ่านหน้าต่างโปรแกรม แล้วใช้ Claude Code เตรียมเครื่องมือ P01"
+---
+
+ใช้ Windows 10/11 แบบ 64 บิต เส้นทางหลักใช้ **File Explorer, ตัวติดตั้ง Windows และ Claude Code ใน Claude Desktop** ผู้เรียนติดตั้ง Python และ Gowin EDA เอง ส่วน Claude ช่วยตรวจและตั้งค่าเครื่องมือ open-source ที่ขาด ผู้เรียนอ่านผลและอนุมัติการเปลี่ยนแปลงจากหน้าต่าง Claude ได้
+
+## 1. เปิดไฟล์โครงการ
+
+1. ใช้ ZIP ตาม revision ที่ผู้สอนแจก จาก File Explorer คลิกขวาที่ไฟล์ เลือก **Properties → Unblock** หากมีตัวเลือกนี้และเป็นไฟล์จากแหล่งที่เชื่อถือได้ แล้วเลือก **Extract All** แตกไฟล์ในโฟลเดอร์ที่เขียนได้ เช่น โฟลเดอร์ `soc-lab` ในโฟลเดอร์ผู้ใช้
+2. เปิดโฟลเดอร์ที่แตกออกมา ถ้ามีโฟลเดอร์ซ้อนให้เข้าไปจนเห็น `skills.md` อยู่ระดับเดียวกับ `tn4k_hello` และ `content` โฟลเดอร์นี้คือ **root ของ repo** ที่จะเลือกใน Claude
+
+**ควรเห็น:** `skills.md`, `tn4k_hello/build.ps1` และไฟล์ตัวอย่าง `content/examples/s1_blink_tb.v` ถ้าขาดไฟล์ตัวอย่าง ให้ตรวจ revision กับผู้สอน
+
+## 2. ติดตั้ง Python และ Gowin EDA
+
+| โปรแกรม | ทำผ่านหน้าต่างโปรแกรม | ควรเห็นหลังติดตั้ง |
+|---|---|---|
+| **Python 3.11 ขึ้นไป** | ดาวน์โหลด Windows installer แบบ 64 บิตตามรุ่นที่ผู้สอนระบุจาก [Python.org](https://www.python.org/downloads/windows/) เปิดตัวติดตั้ง เลือก **Add Python to PATH** หากมีตัวเลือก แล้วกด **Install Now** | หน้าติดตั้งเสร็จและหมายเลขเวอร์ชัน Python |
+| **Gowin EDA Education** | ดาวน์โหลดตัวติดตั้ง Windows จาก [Gowin](https://www.gowinsemi.com/en/support/download_eda/) ตามรุ่นที่ผู้สอนระบุ ติดตั้งพร้อม **Programmer** แล้วเปิด Gowin EDA จาก Start | Gowin EDA เปิดได้ และโฟลเดอร์ติดตั้งมีทั้ง `IDE` กับ `Programmer` ให้จด path ของโฟลเดอร์ที่ครอบสองโฟลเดอร์นี้ |
+
+## 3. เปิด Claude Code บนเครื่องของทีม
+
+ถ้ายังไม่มี Claude Desktop ให้ติดตั้งด้วย Windows installer จาก [คู่มือ Claude Code Desktop](https://code.claude.com/docs/en/desktop-quickstart) แล้วลงชื่อเข้าใช้ด้วยบัญชีที่มีสิทธิ์ใช้ Claude Code เปิดแท็บ **Code** เลือกสภาพแวดล้อม **Local → Open folder** แล้วเลือกโฟลเดอร์ที่เห็น `skills.md` จากขั้นที่ 1 ถ้าเพิ่งติดตั้ง Python ให้ปิดและเปิด Claude Desktop ใหม่เพื่ออ่าน PATH ล่าสุด
+
+**ควรเห็น:** ชื่อโฟลเดอร์โครงการอยู่ในหน้าต่าง Code และ Claude อ่าน `skills.md` จากโฟลเดอร์นั้นได้ ตรวจ path ที่ Claude รายงานก่อนให้แก้ไฟล์หรือตั้งค่าเครื่อง
+
+## 4. ให้ Claude ตรวจและเตรียมเครื่องมือ
+
+คัดลอกข้อความด้านล่างไปที่ช่องสนทนา **Claude Code** และแทนที่ `[โฟลเดอร์ติดตั้ง Gowin]` ด้วย path ที่จดไว้
+
+```text
+นี่คือ Pre-lab P01 บน Windows ให้เริ่มจากอ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น
+และ §1–2 แล้วใช้คำสั่งติดตั้งและตรวจจากคู่มือนั้น
+ตรวจว่า repo นี้มี tn4k_hello/build.ps1 กับ content/examples/s1_blink_tb.v
+Python และ Gowin EDA Education ติดตั้งเองแล้ว Gowin อยู่ที่ [โฟลเดอร์ติดตั้ง Gowin]
+
+ตรวจเวอร์ชัน Python, การใช้ tomllib และไฟล์ gw_sh.exe กับ programmer_cli.exe
+ตรวจว่ามี yowasp-yosys, yowasp-nextpnr-himbaechel-gowin และ apycula
+ใน venv ที่สคริปต์ P01 ใช้ (%USERPROFILE%\.venvs\fpga)
+ตรวจ Icarus Verilog (iverilog, vvp) และ GTKWave สำหรับเปิด VCD
+
+ถ้าขาดเครื่องมือ open-source ให้เสนอขั้นตอนตาม skills.md §1 สำหรับชุด build
+และ §2 สำหรับ OSS CAD Suite ในพื้นที่ของผู้ใช้
+ให้ฉันอนุมัติก่อนติดตั้ง หรือก่อนตั้ง GOWIN_HOME, OSS_CAD หรือ PATH แบบถาวร
+เมื่ออนุมัติแล้วให้จัดการเฉพาะเครื่องมือที่ขาดและตรวจซ้ำ
+ถ้า GTKWave ยังไม่มี ให้แจ้งแยกจากผลตรวจ Icarus และเสนอทางเลือกให้ทีม
+ให้หยุดก่อน build หรือโปรแกรมบอร์ด ไม่เปลี่ยนไดรเวอร์ในขั้นนี้
+รายงานเครื่องมือ | คำสั่งตรวจ | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
+```
+
+**ก่อนอนุมัติ:** OSS CAD Suite มีขนาดประมาณ **580 MB** ดาวน์โหลดจาก releases ของ `github.com/YosysHQ/oss-cad-suite-build` เท่านั้น **หลังตั้ง GOWIN_HOME หรือ PATH แบบถาวร** ให้ปิดแล้วเปิด PowerShell และ Claude Code ใหม่ หน้าต่างที่เปิดค้างไว้จะไม่เห็นค่าใหม่ และ `run.ps1` จะหา Gowin ไม่เจอ ข้อความสีแดง `Preparing to run …` จาก yowasp เป็นเรื่องปกติ ให้ดูบรรทัด `Built top.fs` เป็นหลัก
+
+| รายการที่ Claude ตรวจ | ผลที่ควรเห็น |
+|---|---|
+| `python --version` และทดสอบ import `tomllib` | Python 3.11 ขึ้นไปและข้อความ `tomllib OK` หรือผล import ที่สำเร็จ |
+| Path ของ Gowin | พบ `IDE\bin\gw_sh.exe` และ `Programmer\bin\programmer_cli.exe` ใน path ที่ทีมติดตั้ง |
+| ชุด build ใน venv | พบทั้งสามแพ็กเกจ และเรียก Yosys รายงานเวอร์ชันได้ |
+| `iverilog -V` / `vvp -V` และค้นหา GTKWave | ตัวจำลองรายงานเวอร์ชัน และพบโปรแกรม GTKWave หรือระบุว่าต้องเปิด VCD บนเครื่องแล็บ |
+
+ถ้า Claude ขออนุมัติ ให้ดูชื่อเครื่องมือ แหล่งดาวน์โหลด และตำแหน่งติดตั้งก่อนกดอนุมัติ สำหรับ P02 ให้ Claude ตรวจหรือช่วยเตรียม **Arm GNU Toolchain** รุ่น `arm-none-eabi` ตาม `skills.md` §9 เมื่อถึงงาน firmware ส่วน PicoScope ใช้โปรแกรมที่เครื่องแล็บเตรียมไว้ หรือเปิดตัวติดตั้ง [PicoScope 7 T&M](https://www.picotech.com/downloads) ผ่าน Windows เมื่อจำเป็นต้องใช้เครื่องของทีม
+
+อ้างอิงเครื่องมือ [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build/releases) และ [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
+
+## ก่อนเริ่ม P01
+
+เมื่อเห็นผลตรวจตามตาราง ให้เปิด [ใบงาน P01](s1_worksheet.qmd) เพื่อ **รัน simulation ก่อนต่อบอร์ด** เก็บตารางผลตรวจของ Claude ไว้สำหรับส่งพร้อมใบงาน หากเครื่องยังขาด simulator ให้ใช้เครื่องแล็บที่เตรียมไว้เพื่อให้เห็นผล simulation ก่อนเริ่มงานบนบอร์ด

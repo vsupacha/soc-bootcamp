@@ -13,8 +13,8 @@ Bitstream กำหนดหน้าที่ของบล็อกและ�
 | **Flip-flop (FF)** | เก็บสถานะ 1 บิตและอัปเดตตามขอบ clock | เก็บบิตของตัวนับ สถานะ LED และบิตใน shift register |
 | **Carry chain** | ส่ง carry ระหว่างบิตของวงจรบวกผ่านเส้นทางเฉพาะ | เพิ่มค่าตัวนับหรือบวก phase increment ใน NCO |
 | **Block RAM (Gowin เรียก BSRAM)** | หน่วยความจำเป็นบล็อก อ่านหรือเขียนตาม address | พื้นที่ SRAM ของ Cortex-M3 และหน่วยความจำของ vector engine |
-| **DSP block / DSP slice** | วงจรคำนวณเฉพาะทาง เช่น ตัวคูณและ multiply-accumulate ตามความสามารถของชิป | ใช้ได้กับวงจรประมวลผลตัวอย่าง เช่น FIR filter ตัวนับ LED ใน S1 ใช้การบวกและเปรียบเทียบ |
-| **PLL และ clock network** | PLL สร้าง clock จากสัญญาณอ้างอิงตามอัตราหรือเฟสที่ตั้งไว้ ส่วน clock network กระจาย clock ไปยังวงจร | S1 เริ่มจาก clock 27 MHz ของบอร์ด และใช้อัตราการนับกำหนดจังหวะ LED |
+| **DSP block / DSP slice** | วงจรคำนวณเฉพาะทาง เช่น ตัวคูณและ multiply-accumulate ตามความสามารถของชิป | ใช้ได้กับวงจรประมวลผลตัวอย่าง เช่น FIR filter ตัวนับ LED ใน P01 ใช้การบวกและเปรียบเทียบ |
+| **PLL และ clock network** | PLL สร้าง clock จากสัญญาณอ้างอิงตามอัตราหรือเฟสที่ตั้งไว้ ส่วน clock network กระจาย clock ไปยังวงจร | P01 เริ่มจาก clock 27 MHz ของบอร์ด และใช้อัตราการนับกำหนดจังหวะ LED |
 | **Routing และ I/O bank** | Routing เชื่อมบล็อกภายใน ส่วน I/O เชื่อมกับขาจริงตามข้อกำหนดแรงดันและมาตรฐานสัญญาณ | ไฟล์ `top.cst` ผูกสัญญาณ LED กับขาบอร์ด |
 
 ## สเปก Tang Nano 4K
@@ -25,11 +25,11 @@ Bitstream กำหนดหน้าที่ของบล็อกและ�
 | ลอจิกและสถานะ | **4,608 LUT4**, **3,456 flip-flop** | ลอจิกคำนวณ ค่าเปรียบเทียบ ตัวนับ และ state machine |
 | หน่วยความจำใน fabric | **10 BSRAM**, รวม **180 Kbit** ตาม datasheet | ใช้เป็น SRAM ของ M3 หรือเป็น buffer ของ peripheral |
 | DSP | รองรับตัวคูณ **18 × 18 จำนวน 16 หน่วย** | ช่วยงานคูณและประมวลผลสัญญาณ |
-| Clock | ออสซิลเลเตอร์บนบอร์ด **27 MHz**, **2 PLL** ในชิป | S1 ใช้ 27 MHz โดยตรง หนึ่งคาบประมาณ 37 ns |
-| CPU และหน่วยความจำ | **Arm Cortex-M3 hard core**, **32 KiB user flash**, **64 Mbit (8 MiB) PSRAM** ในแพ็กเกจ | S2 ใช้ flash เก็บโปรแกรม และจัด **16 KiB SRAM จาก BSRAM** ให้ M3 |
+| Clock | ออสซิลเลเตอร์บนบอร์ด **27 MHz**, **2 PLL** ในชิป | P01 ใช้ 27 MHz โดยตรง หนึ่งคาบประมาณ 37 ns |
+| CPU และหน่วยความจำ | **Arm Cortex-M3 hard core**, **32 KiB user flash**, **64 Mbit (8 MiB) PSRAM** ในแพ็กเกจ | P02 ใช้ flash เก็บโปรแกรม และจัด **16 KiB SRAM จาก BSRAM** ให้ M3 |
 | I/O บนบอร์ด | **4 I/O banks**, USB-C สำหรับเชื่อมตัวโปรแกรมบนบอร์ด, HDMI, DVP camera, LED และปุ่ม | เลือกขาตาม schematic และแรงดันของ bank ที่ใช้งาน |
 
-PSRAM 8 MiB เป็นหน่วยความจำอีกส่วนในแพ็กเกจ ส่วน SRAM 16 KiB ของ S2 ใช้ BSRAM 8 จาก 10 ก้อน จึงเหลือ BSRAM 2 ก้อนสำหรับวงจรอื่น ดู [Sipeed Tang Nano 4K และ pin map](https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-4K/Nano-4K.html) และ [ตารางทรัพยากรของ Gowin](https://gowinsemi.com/en/market/featured/12/)
+PSRAM 8 MiB เป็นหน่วยความจำอีกส่วนในแพ็กเกจ ส่วน SRAM 16 KiB ของ P02 ใช้ BSRAM 8 จาก 10 ก้อน จึงเหลือ BSRAM 2 ก้อนสำหรับวงจรอื่น ดู [Sipeed Tang Nano 4K และ pin map](https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-4K/Nano-4K.html) และ [ตารางทรัพยากรของ Gowin](https://gowinsemi.com/en/market/featured/12/)
 
 ### จำนวนขาและกลุ่มขา
 
@@ -39,14 +39,14 @@ PSRAM 8 MiB เป็นหน่วยความจำอีกส่วน�
 |---|---|
 | GPIO ใน bank **3.3 V** | ใช้กับวงจรลอจิก 3.3 V ได้เมื่อขาว่าง เช่น ขา 44 และ 46 เป็นตัวเลือกของบทฝึก ขา 10 ต่อกับ LED อยู่แล้ว และขา 45 รับ clock บนบอร์ด |
 | GPIO ใน bank **2.5 V** | ตัวอย่างขา 27–34 แชร์กับ HDMI ตรวจวงจรบนบอร์ดและระดับแรงดันก่อนต่อสัญญาณ |
-| GPIO ใน bank **1.8 V** | ตัวอย่างขา 15 สำหรับปุ่ม S2 ภายในกลุ่ม 1.8 V ตั้ง I/O standard ให้ตรงกับ bank |
+| GPIO ใน bank **1.8 V** | ตัวอย่างขา 15 สำหรับปุ่ม P02 ภายในกลุ่ม 1.8 V ตั้ง I/O standard ให้ตรงกับ bank |
 | Power, GND และขาเฉพาะงาน | 5 V และ GND ใช้จ่ายไฟหรืออ้างอิงแรงดัน ส่วน JTAG, DONE, SPI Flash และขาที่แชร์กับกล้อง DVP มีหน้าที่ตามวงจรบอร์ด ตรวจให้แน่ใจว่าขาที่เลือกว่างในงานนั้น |
 
 ดูตัวเลขตำแหน่งบน header และการต่อวงจรตาม [Sipeed Tang Nano 4K schematic รุ่น 3603](https://dl.sipeed.com/fileList/TANG/Nano%204K/HDK/02_Schematic/Tang_Nano_4K_3603_Schematic_.pdf)
 
 ## แหล่ง clock และวิธีปรับความถี่
 
-- **แหล่งอ้างอิงบนบอร์ด:** oscillator 27 MHz ต่อเข้าขาชิป 45 และเป็น clock ที่ใช้ใน S1 คาบประมาณ 37.04 ns ใช้เป็นฐานคำนวณ LED และ baud rate
+- **แหล่งอ้างอิงบนบอร์ด:** oscillator 27 MHz ต่อเข้าขาชิป 45 และเป็น clock ที่ใช้ใน P01 คาบประมาณ 37.04 ns ใช้เป็นฐานคำนวณ LED และ baud rate
 - **ออสซิลเลเตอร์ในชิป (OSC):** GW1NSR มี oscillator ภายในและตัวหารให้เลือก เป็นอีกแหล่ง clock สำหรับงานที่ยอมรับความคลาดของแหล่งอ้างอิงได้ ความถี่ขึ้นกับการตั้งค่าและรุ่นย่อยของชิป อ้างอิง [Gowin GW1NSR datasheet](https://www.gowinsemi.com/upload/database_doc/1807/document/684c55d26c6dd.pdf#page=54)
 - **Clock ภายนอก:** หากต้องการเทียบกับเครื่องกำเนิดสัญญาณหรือ clock ของอุปกรณ์อื่น ให้นำเข้าขา clock ที่ใช้ได้ ตรวจระดับแรงดัน และกำหนดความถี่ใน timing constraint ให้ตรงกับที่ป้อนจริง
 
@@ -84,8 +84,8 @@ IO_PORT "led" IO_TYPE=LVCMOS33 DRIVE=8;
 |---|---|---|
 | 45 | รับ clock 27 MHz จาก oscillator บนบอร์ด | เป็น input ของวงจร และมีแหล่งสัญญาณบนบอร์ดอยู่แล้ว |
 | 10 | ขับ LED บนบอร์ดผ่าน port `led` | constraint ใช้ `LVCMOS33` |
-| 15 | ปุ่ม S2 ที่ใช้เป็น reset ในงาน M3 | อยู่ใน bank 1.8 V ตัวอย่าง `m3_blink/hw/top.cst` ใช้ `LVCMOS18` |
-| 41 และ 42 | ตัวอย่าง TX และ RX ของ custom UART ใน `socs/hello_uart.toml` | เป็นแผนขาของ S3 ใน bank 3.3 V ผล UART บนบอร์ดยังรอการยืนยัน |
+| 15 | ปุ่ม P02 ที่ใช้เป็น reset ในงาน M3 | อยู่ใน bank 1.8 V ตัวอย่าง `m3_blink/hw/top.cst` ใช้ `LVCMOS18` |
+| 41 และ 42 | ตัวอย่าง TX และ RX ของ custom UART ใน `socs/hello_uart.toml` | เป็นแผนขาของ P03 ใน bank 3.3 V ผล UART บนบอร์ดยังรอการยืนยัน |
 
 ก่อนต่ออุปกรณ์ภายนอก ให้ไล่จาก port → constraint → หมายเลขขาชิป → จุดต่อบนบอร์ด ตรวจทิศทางสัญญาณ แรงดันของ I/O bank และการแชร์กับฟังก์ชันอื่น เช่น JTAG หรือ HDMI หมายเลขขาของแพ็กเกจใช้คนละระบบกับลำดับรูบน header
 
@@ -110,4 +110,4 @@ IO_PORT "led" IO_TYPE=LVCMOS33 DRIVE=8;
 
 สำหรับ SoC ทั้งชุด `pattern_i2c` รายงาน Gowin ใช้ **1,747 จาก 4,608 LUT** และ **10 จาก 10 BSRAM** (SRAM 8 + vector engine 2) ตัวอย่างนี้แสดงว่าหน่วยความจำอาจเต็มแม้ยังมี LUT เหลือ ดูผล build ใน [Generic SoC evaluation](https://github.com/vsupacha/soc-bootcamp/blob/main/components/GENERIC_SOC.md)
 
-ลองไล่เส้นทาง clock → ตัวนับ → LED ใน [S1: logic blink](s1_dev_tools.qmd) แล้วอ่าน [การออกแบบ SoC](soc_design.qmd) เพื่อดูว่า CPU และ firmware ควบคุมวงจรบนบอร์ดได้อย่างไร
+ลองไล่เส้นทาง clock → ตัวนับ → LED ใน [P01: logic blink](s1_dev_tools.qmd) แล้วอ่าน [การออกแบบ SoC](soc_design.qmd) เพื่อดูว่า CPU และ firmware ควบคุมวงจรบนบอร์ดได้อย่างไร
