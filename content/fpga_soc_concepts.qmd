@@ -1,6 +1,6 @@
 ---
-title: "พื้นฐาน FPGA และการออกแบบ SoC"
-subtitle: "จาก LUT และ flip-flop สู่ Cortex-M3 ที่ควบคุมเครื่องทดสอบ UART / I²C"
+title: "พื้นฐาน FPGA สำหรับ Tang Nano 4K"
+subtitle: "รู้จักทรัพยากรของชิป เชื่อม Verilog กับขาบอร์ด และอ่านรายงานการใช้ทรัพยากร"
 ---
 
 ## FPGA มีอะไรอยู่ข้างใน
@@ -17,29 +17,97 @@ Bitstream กำหนดหน้าที่ของบล็อกและ�
 | **PLL และ clock network** | PLL สร้าง clock จากสัญญาณอ้างอิงตามอัตราหรือเฟสที่ตั้งไว้ ส่วน clock network กระจาย clock ไปยังวงจร | S1 เริ่มจาก clock 27 MHz ของบอร์ด และใช้อัตราการนับกำหนดจังหวะ LED |
 | **Routing และ I/O bank** | Routing เชื่อมบล็อกภายใน ส่วน I/O เชื่อมกับขาจริงตามข้อกำหนดแรงดันและมาตรฐานสัญญาณ | ไฟล์ `top.cst` ผูกสัญญาณ LED กับขาบอร์ด |
 
-ดูทรัพยากรและข้อจำกัดของบอร์ดจาก [Sipeed Tang Nano 4K](https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-4K/Nano-4K.html) และ [Gowin GW1NS datasheet](https://cdn.gowinsemi.com.cn/DS821E.pdf)
+## สเปก Tang Nano 4K
 
-## จากวงจรหนึ่งบล็อกเป็น SoC
+| รายการ | สเปก | ใช้ใน bootcamp |
+|---|---|---|
+| FPGA | Gowin **GW1NSR-LV4C**, แพ็กเกจ QN48 | ใช้สร้างวงจร LED, UART และเครื่องทดสอบ |
+| ลอจิกและสถานะ | **4,608 LUT4**, **3,456 flip-flop** | ลอจิกคำนวณ ค่าเปรียบเทียบ ตัวนับ และ state machine |
+| หน่วยความจำใน fabric | **10 BSRAM**, รวม **180 Kbit** ตาม datasheet | ใช้เป็น SRAM ของ M3 หรือเป็น buffer ของ peripheral |
+| DSP | รองรับตัวคูณ **18 × 18 จำนวน 16 หน่วย** | ช่วยงานคูณและประมวลผลสัญญาณ |
+| Clock | ออสซิลเลเตอร์บนบอร์ด **27 MHz**, **2 PLL** ในชิป | S1 ใช้ 27 MHz โดยตรง หนึ่งคาบประมาณ 37 ns |
+| CPU และหน่วยความจำ | **Arm Cortex-M3 hard core**, **32 KiB user flash**, **64 Mbit (8 MiB) PSRAM** ในแพ็กเกจ | S2 ใช้ flash เก็บโปรแกรม และจัด **16 KiB SRAM จาก BSRAM** ให้ M3 |
+| I/O บนบอร์ด | **4 I/O banks**, USB-C สำหรับเชื่อมตัวโปรแกรมบนบอร์ด, HDMI, DVP camera, LED และปุ่ม | เลือกขาตาม schematic และแรงดันของ bank ที่ใช้งาน |
 
-SoC รวม CPU, หน่วยความจำ, bus และ peripheral ไว้ในระบบเดียว บน Tang Nano 4K มี Cortex-M3 แบบ **hard core** ที่สร้างมาในชิปแล้ว ส่วน **soft core** คือ CPU ที่สังเคราะห์ลงใน FPGA fabric และใช้ทรัพยากรของ fabric
+PSRAM 8 MiB เป็นหน่วยความจำอีกส่วนในแพ็กเกจ ส่วน SRAM 16 KiB ของ S2 ใช้ BSRAM 8 จาก 10 ก้อน จึงเหลือ BSRAM 2 ก้อนสำหรับวงจรอื่น ดู [Sipeed Tang Nano 4K และ pin map](https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-4K/Nano-4K.html) และ [ตารางทรัพยากรของ Gowin](https://gowinsemi.com/en/market/featured/12/)
+
+### จำนวนขาและกลุ่มขา
+
+**48 ขา** คือจำนวนขาบนแพ็กเกจ FPGA QN48 ส่วน **44 ตำแหน่ง** คือจำนวนตำแหน่งบน header ขยายของบอร์ดตาม schematic รุ่น 3603 (P6 และ P7 ฝั่งละ 22 ตำแหน่ง) จำนวนตำแหน่งบน header รวมขาไฟเลี้ยง กราวด์ และสัญญาณที่แชร์กับวงจรบนบอร์ด จำนวน GPIO ที่ใช้ได้พร้อมกันจึงขึ้นกับฟังก์ชันและแรงดันที่ต้องการ
+
+| กลุ่มขา | ตัวอย่างและข้อควรดูใน pinout |
+|---|---|
+| GPIO ใน bank **3.3 V** | ใช้กับวงจรลอจิก 3.3 V ได้เมื่อขาว่าง เช่น ขา 44 และ 46 เป็นตัวเลือกของบทฝึก ขา 10 ต่อกับ LED อยู่แล้ว และขา 45 รับ clock บนบอร์ด |
+| GPIO ใน bank **2.5 V** | ตัวอย่างขา 27–34 แชร์กับ HDMI ตรวจวงจรบนบอร์ดและระดับแรงดันก่อนต่อสัญญาณ |
+| GPIO ใน bank **1.8 V** | ตัวอย่างขา 15 สำหรับปุ่ม S2 ภายในกลุ่ม 1.8 V ตั้ง I/O standard ให้ตรงกับ bank |
+| Power, GND และขาเฉพาะงาน | 5 V และ GND ใช้จ่ายไฟหรืออ้างอิงแรงดัน ส่วน JTAG, DONE, SPI Flash และขาที่แชร์กับกล้อง DVP มีหน้าที่ตามวงจรบอร์ด ตรวจให้แน่ใจว่าขาที่เลือกว่างในงานนั้น |
+
+ดูตัวเลขตำแหน่งบน header และการต่อวงจรตาม [Sipeed Tang Nano 4K schematic รุ่น 3603](https://dl.sipeed.com/fileList/TANG/Nano%204K/HDK/02_Schematic/Tang_Nano_4K_3603_Schematic_.pdf)
+
+## แหล่ง clock และวิธีปรับความถี่
+
+- **แหล่งอ้างอิงบนบอร์ด:** oscillator 27 MHz ต่อเข้าขาชิป 45 และเป็น clock ที่ใช้ใน S1 คาบประมาณ 37.04 ns ใช้เป็นฐานคำนวณ LED และ baud rate
+- **ออสซิลเลเตอร์ในชิป (OSC):** GW1NSR มี oscillator ภายในและตัวหารให้เลือก เป็นอีกแหล่ง clock สำหรับงานที่ยอมรับความคลาดของแหล่งอ้างอิงได้ ความถี่ขึ้นกับการตั้งค่าและรุ่นย่อยของชิป อ้างอิง [Gowin GW1NSR datasheet](https://www.gowinsemi.com/upload/database_doc/1807/document/684c55d26c6dd.pdf#page=54)
+- **Clock ภายนอก:** หากต้องการเทียบกับเครื่องกำเนิดสัญญาณหรือ clock ของอุปกรณ์อื่น ให้นำเข้าขา clock ที่ใช้ได้ ตรวจระดับแรงดัน และกำหนดความถี่ใน timing constraint ให้ตรงกับที่ป้อนจริง
+
+| เทคนิค | สิ่งที่เปลี่ยน | ตัวอย่าง |
+|---|---|---|
+| **PLL** | สร้าง clock สำหรับ clock domain ด้วยอัตราคูณและหารที่ตั้งจาก clock อ้างอิง บาง output ปรับเฟสได้ | ใช้เมื่อวงจรต้องทำงานด้วย clock ความถี่อื่น ตรวจช่วงที่ PLL รองรับ, สัญญาณ lock และ timing หลัง place & route |
+| **Integer divider / clock enable** | ให้ตัวนับส่ง tick หนึ่งครั้งทุก N รอบ อัตรา tick คือ `f_clk / N` | LED สลับที่ทุก tick จึงใช้สอง tick ต่อคาบ ที่ 27 MHz ใช้ N = 6,750,000 ได้ LED 2 Hz |
+| **NCO / phase accumulator** | บวก `INC` ทุก clock แล้วส่ง tick เมื่อเกิด carry อัตราเฉลี่ยคือ `f_clk × INC / 2³²` สำหรับ accumulator 32 บิต | สร้าง tick เฉลี่ย 115200 Hz จาก 27 MHz เมื่อหารลงตัวด้วยจำนวนเต็มไม่ได้ ช่วงระหว่าง tick อาจต่างกันหนึ่งรอบของ clock ต้นทาง |
+
+ในงาน LED และ UART ให้รีจิสเตอร์ใน RTL ใช้ clock หลัก แล้วใช้ tick เป็น **clock enable** เพื่อกำหนดว่าต้องอัปเดตเมื่อไร เมื่อต้องการ clock สำหรับอีก domain จึงใช้ทรัพยากร clock โดยเฉพาะและตรวจ timing ของทั้งระบบ
+
+## จากขาบอร์ดถึงลอจิกใน FPGA
+
+อ่าน pinout สองระดับ คือ **ตำแหน่งบนบอร์ด** (header, LED หรือ oscillator) และ **หมายเลขขาแพ็กเกจ FPGA** ที่ใช้ในไฟล์ constraint ชื่อ `led` หรือ `clk` เป็นชื่อ port ใน top-level Verilog เครื่องมือ place & route ใช้ constraint เชื่อม port ผ่าน I/O buffer ไปยังขาชิป ส่วนเส้นลวดภายในโมดูลอยู่ใน fabric จนกว่าจะถูกต่อออกที่ top-level port
 
 ```{mermaid}
 flowchart LR
-    FW["เฟิร์มแวร์ C<br/>ตั้งค่า สั่งงาน อ่านผล"] --> CPU["Cortex-M3"]
-    CPU <--> MEM["Flash / SRAM"]
-    CPU --> BUS["AHB → APB2"]
-    BUS --> REG["Register map<br/>ตั้งค่า / สั่งเริ่ม / อ่านสถานะ"]
-    REG <--> RTL["Peripheral ใน FPGA<br/>จับเวลา ส่งบิต เก็บผล"]
-    RTL <--> DUT["ขา I/O ↔ อุปกรณ์ที่ทดสอบ"]
+    OSC["Oscillator 27 MHz"] --> P45["ขาชิป 45"]
+    P45 --> CLK["clk และ clock network"]
+    CLK --> COUNTER["ตัวนับและ FF ใน fabric"]
+    COUNTER --> OUT["port led → output buffer"]
+    OUT --> P10["ขาชิป 10"] --> LED["LED บนบอร์ด"]
 ```
 
-**ตัวอย่างการแบ่งงานของเครื่องทดสอบ** ให้ firmware เลือก baud rate วนกวาดค่าทดสอบและสรุปผล ให้ peripheral สร้างจังหวะบิตและสุ่มอ่านสัญญาณตาม clock ฮาร์ดแวร์ Driver ซ่อนรายละเอียดของการอ่านเขียนรีจิสเตอร์ ส่วน register map เป็นสัญญาร่วมกันระหว่าง RTL กับ firmware เช่น รีจิสเตอร์สำหรับตั้งค่า เริ่มทดสอบ และอ่านผล
+ตัวอย่างจาก `tn4k_hello/top.cst` โดย `IO_LOC` ระบุหมายเลขขาชิป และ `IO_PORT` ระบุมาตรฐานไฟฟ้ากับคุณสมบัติของขานั้น
 
-## ออกแบบก่อนสร้าง
+```text
+IO_LOC "clk" 45;
+IO_PORT "clk" IO_TYPE=LVCMOS33;
+IO_LOC "led" 10;
+IO_PORT "led" IO_TYPE=LVCMOS33 DRIVE=8;
+```
 
-1. **เริ่มจากสิ่งที่ต้องพิสูจน์** เช่น รับข้อมูล UART ได้ในช่วงความคลาด clock ที่กำหนด ระบุข้อมูลทดสอบ ค่าที่คาด และเกณฑ์ผ่าน
-2. **แบ่งบล็อกและกำหนด interface** เลือกงานของ CPU และงานที่ต้องทำตามรอบ clock ระบุ address, register, pin, clock และ reset ของแต่ละบล็อก สัญญาณข้าม clock domain ต้องมีวิธีรับที่เหมาะสม เช่น synchronizer สำหรับสัญญาณสถานะหนึ่งบิต หรือ asynchronous FIFO สำหรับข้อมูลแบบต่อเนื่อง
-3. **ตรวจสองงบ** หลัง synthesis และ place & route อ่าน resource report (LUT, FF, BSRAM, DSP และ I/O) และ timing report เพื่อดูว่าเส้นทางสัญญาณทัน clock ที่ตั้งไว้หรือไม่ ตัวอย่างใน S5 ใช้ BSRAM 8 ก้อนกับ SRAM 16 KB และ 2 ก้อนกับ vector engine จึงถึงขีดจำกัด 10 ก้อนของการออกแบบนี้ตั้งแต่ก่อนขึ้นบอร์ด
-4. **ตรวจตามลำดับ** ให้ testbench ยืนยันพฤติกรรมและจับกรณีผิด ให้รายงาน build ยืนยันทรัพยากรและ timing จากนั้นใช้บอร์ดเก็บหลักฐานที่ simulation ให้ไม่ได้ เช่น รูปคลื่นและผลสื่อสารกับอุปกรณ์จริง
+| ขาชิป | การใช้งานในบทเรียน | สิ่งที่ต้องตรวจ |
+|---|---|---|
+| 45 | รับ clock 27 MHz จาก oscillator บนบอร์ด | เป็น input ของวงจร และมีแหล่งสัญญาณบนบอร์ดอยู่แล้ว |
+| 10 | ขับ LED บนบอร์ดผ่าน port `led` | constraint ใช้ `LVCMOS33` |
+| 15 | ปุ่ม S2 ที่ใช้เป็น reset ในงาน M3 | อยู่ใน bank 1.8 V ตัวอย่าง `m3_blink/hw/top.cst` ใช้ `LVCMOS18` |
+| 41 และ 42 | ตัวอย่าง TX และ RX ของ custom UART ใน `socs/hello_uart.toml` | เป็นแผนขาของ S3 ใน bank 3.3 V ผล UART บนบอร์ดยังรอการยืนยัน |
 
-เริ่มดู LUT, FF และ clock จาก [S1: logic blink](s1_dev_tools.qmd) แล้วติดตามเส้นทาง C → bus → GPIO ใน [S2: SoC blink](s2_soc_arch.qmd) และการเพิ่ม peripheral ผ่าน APB2 ใน [S3: custom UART](s3_custom_uart.qmd)
+ก่อนต่ออุปกรณ์ภายนอก ให้ไล่จาก port → constraint → หมายเลขขาชิป → จุดต่อบนบอร์ด ตรวจทิศทางสัญญาณ แรงดันของ I/O bank และการแชร์กับฟังก์ชันอื่น เช่น JTAG หรือ HDMI หมายเลขขาของแพ็กเกจใช้คนละระบบกับลำดับรูบน header
+
+## ตัวอย่างงบทรัพยากร
+
+ตัวเลขเบื้องต้นช่วยประมาณก่อน build สำหรับชิ้นงานจริงให้ดูรายงานหลัง synthesis และ place & route เพราะเครื่องมืออาจลดวงจรที่ไม่ได้ใช้ รวมลอจิกเข้าด้วยกัน หรือเลือกใช้ carry chain และ DSP ตามโครงสร้าง
+
+| วงจรพื้นฐาน | ประมาณจากโครงสร้าง |
+|---|---|
+| AND สองอินพุตหนึ่งตัว | ใช้พื้นที่ได้ใน **1 LUT4** เมื่อแยกพิจารณา |
+| Register 8 บิต | **8 FF** ถ้าเก็บครบทุกบิต |
+| ตัวนับ LED 2 Hz ที่ 27 MHz | นับ 6,750,000 รอบต่อครึ่งคาบ จึงต้องมี **23 บิตของตัวนับ + 1 บิตสถานะ LED** ยังมีวงจรบวกและเปรียบเทียบที่ใช้ลอจิก |
+| ตัวคูณ 18 × 18 หนึ่งตัว | ลง **1 หน่วยตัวคูณ DSP** ได้เมื่อ synthesis เลือกแมปลง DSP |
+
+ตัวอย่างจากผล synthesis ของโปรเจกต์ด้วย Yosys โดยตัวเลข LUT ของชุดนี้รวมเซลล์ ALU
+
+| บล็อกตัวอย่าง | LUT/ALU | FF | BSRAM |
+|---|---:|---:|---:|
+| Custom UART tester | 336 | 312 | 0 |
+| I²C tester ไม่รวม golden model | 593 | 301 | 0 |
+| Vector engine | 765 | 264 | 2 |
+
+สำหรับ SoC ทั้งชุด `pattern_i2c` รายงาน Gowin ใช้ **1,747 จาก 4,608 LUT** และ **10 จาก 10 BSRAM** (SRAM 8 + vector engine 2) ตัวอย่างนี้แสดงว่าหน่วยความจำอาจเต็มแม้ยังมี LUT เหลือ ดูผล build ใน [Generic SoC evaluation](https://github.com/vsupacha/soc-bootcamp/blob/main/components/GENERIC_SOC.md)
+
+ลองไล่เส้นทาง clock → ตัวนับ → LED ใน [S1: logic blink](s1_dev_tools.qmd) แล้วอ่าน [การออกแบบ SoC](soc_design.qmd) เพื่อดูว่า CPU และ firmware ควบคุมวงจรบนบอร์ดได้อย่างไร

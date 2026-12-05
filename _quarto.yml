@@ -3,6 +3,9 @@ project:
   render:                      # เฉพาะหน้าเว็บ: ไฟล์ .md อื่นใน repo (README, skills.md, components/) ไม่ถูก render
     - index.qmd
     - content/*.qmd
+  resources:
+    - content/examples/*.v
+    - content/examples/*.png
 
 website:
   title: "SoC Bootcamp"
@@ -14,8 +17,12 @@ website:
         text: หน้าแรก
       - href: content/pbl.qmd
         text: วิธีเรียน
-      - href: content/fpga_soc_concepts.qmd
-        text: พื้นฐาน FPGA และ SoC
+      - text: ความรู้พื้นฐานของ FPGA และ SoC
+        menu:
+          - href: content/fpga_soc_concepts.qmd
+          - href: content/verilog_intro.qmd
+          - href: content/verilog_testbench.qmd
+          - href: content/soc_design.qmd
       - text: 5 ขั้น
         menu:
           - href: content/s1_dev_tools.qmd
@@ -45,11 +52,17 @@ website:
     contents:
       - index.qmd
       - content/pbl.qmd
-      - content/fpga_soc_concepts.qmd
+      - section: ความรู้พื้นฐานของ FPGA และ SoC
+        contents:
+          - content/fpga_soc_concepts.qmd
+          - content/verilog_intro.qmd
+          - content/verilog_testbench.qmd
+          - content/soc_design.qmd
       - section: "5 ขั้นสู่ชิปทดสอบ"
         contents:
           - content/s1_dev_tools.qmd
           - content/s1_worksheet.qmd
+          - content/picoscope_waveforms.qmd
           - content/s1_quiz.qmd
           - content/s2_soc_arch.qmd
           - content/s3_custom_uart.qmd

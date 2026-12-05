@@ -74,6 +74,8 @@ flowchart LR
 | 5.6 | parametric: shmoo จุดสุ่ม → tVD ของชิปจริง ทำซ้ำ N ครั้ง เทียบกับ `04_i2c_tester` | ค่าเฉลี่ย ± ส่วนเบี่ยงเบน |
 | 5.7 | ตัดสินเทียบสเปก แล้วเขียนรายงาน | รายงาน 1 หน้า |
 
+ใช้ [การทดลอง I²C Serial Decoding ใน PicoScope](picoscope_waveforms.qmd) เก็บตาราง address, R/W, ข้อมูล และ ACK/NACK ควบคู่กับรูปคลื่น วัด rise time จากช่อง analog ในเช็กพอยต์ 5.4
+
 ## เลือกเองได้
 - โปรโตคอลอื่นด้วย vector engine เดิม (SPI โหมด 0 ช้า ๆ, 1-Wire, หรือ UART ที่ baud ผิดเพี้ยน) โดยไม่สร้าง RTL ใหม่
 - ออกแบบ component ใหม่ตามกฎ `components/README.md` (เช่น ช่อง push-pull) แล้วให้ socgen ประกอบ

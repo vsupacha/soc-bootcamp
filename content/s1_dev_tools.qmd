@@ -10,7 +10,21 @@ subtitle: "เครื่องมือ HW / SW / tester ของเราพ
 **เวลา:** ~3 ชม. · **หลักฐานบนบอร์ด:** LED 2 Hz ยืนยันแล้ว ส่วนการรับข้อความ UART ยังรอผลวัด · **ไฟล์:** `tn4k_hello/`, `skills.md` §1–8
 :::
 
-เริ่มจาก [พื้นฐาน FPGA และ SoC](fpga_soc_concepts.qmd) แล้วทำ [ใบงาน S1](s1_worksheet.qmd) และ [แบบทดสอบ S1](s1_quiz.qmd)
+เริ่มจาก [พื้นฐาน FPGA สำหรับ Tang Nano 4K](fpga_soc_concepts.qmd) และ [การอ่าน Verilog แบบ top-down](verilog_intro.qmd) แล้วทำ [ใบงาน S1](s1_worksheet.qmd) และ [แบบทดสอบ S1](s1_quiz.qmd)
+
+```{mermaid}
+flowchart LR
+    RTL["Verilog<br/>ตัวนับ LED"]
+    RTL --> SIM["Testbench + simulator"]
+    SIM --> WAVE["VCD / GTKWave<br/>ตรวจจำนวนรอบ clock"]
+    RTL --> BUILD["Synthesis + place & route<br/>ใช้ pin constraints"]
+    BUILD --> BOARD["Bitstream → Tang Nano 4K"]
+    BOARD --> SCOPE["PicoScope<br/>วัดคาบที่ขา LED"]
+    WAVE --> COMPARE["เทียบกับคาบที่คาด"]
+    SCOPE --> COMPARE
+```
+
+ทำ [Verilog testbench และ simulation](verilog_testbench.qmd) เพื่อไล่เส้นทางทั้งสองแบบจากวงจร LED เดียวกัน
 
 ## คำถามขับเคลื่อน
 ไฟกะพริบ 1 Hz ต้องนับสัญญาณนาฬิกา 27 MHz ไป 13.5 ล้านครั้ง **นาฬิกานี้มาจากไหน แม่นแค่ไหน และถ้าอยากได้ความถี่ที่หารไม่ลงตัว (เช่น 115 200 Hz) จะทำอย่างไร** ก่อนตอบ เราต้องแน่ใจว่าเครื่องมือทุกชิ้นใช้ได้จริง

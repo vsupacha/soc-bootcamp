@@ -1,0 +1,95 @@
+---
+title: "รู้จัก Verilog และการอ่านแบบ top-down"
+subtitle: "อ่านจากขาบอร์ดเข้าไปถึง module, สัญญาณ และวงจรที่อัปเดตตาม clock"
+---
+
+## อ่านภาพรวมก่อนอ่านทีละบรรทัด
+
+Verilog ใช้บรรยายวงจร หลายบล็อกทำงานพร้อมกันได้ เช่น ตัวนับ LED และวงจรส่ง UART ใน S1 เมื่อเปิดโปรเจกต์ใหม่ ให้เริ่มจากคำถามว่า **สัญญาณเข้าทางไหน ผ่านวงจรอะไร และออกที่ไหน**
+
+1. **หา top module** จากคำสั่ง build หรือการตั้งค่าโปรเจกต์ ใน S1 สคริปต์ `tn4k_hello/build.ps1` ระบุ `-top top`
+2. **อ่านรายการ port และไฟล์ขา** เปิด `tn4k_hello/top.v` คู่กับ `top.cst` จะเห็นว่า `clk` คือสัญญาณ 27 MHz ที่ขาชิป 45 และ `led` ต่อกับ LED ที่ขาชิป 10 อ่านทั้งสองไฟล์เมื่อต้องหาเส้นทางถึงบอร์ด
+3. **เลือก output หนึ่งตัวแล้วไล่ย้อนกลับ** หา `assign`, บล็อก `always` หรือ instance ที่ขับ output นั้น จดชื่อสัญญาณ ทิศทาง และความกว้างเมื่อข้ามไปยัง module ย่อย
+4. **แยกลอจิกคำนวณจากสถานะ** ข้อความใน `assign` และ `always @*` มักอธิบายผลจากอินพุตปัจจุบัน ส่วน `always @(posedge clk)` บอกสิ่งที่อัปเดตที่ขอบขาขึ้น ให้ตามดูเงื่อนไข reset, enable และค่าที่เก็บข้ามรอบ
+5. **ทำนายผลก่อนรัน** เช่น LED สลับทุกกี่รอบ clock แล้วตรวจด้วย simulation หรือวัดจากบอร์ด
+
+## ไวยากรณ์ที่เจอบ่อย
+
+| รูปแบบ | วิธีอ่าน |
+|---|---|
+| `module ... endmodule` | หนึ่งบล็อกวงจร โดยระบุ `input` และ `output` ที่ขอบของบล็อก |
+| `wire done;` และ `reg [22:0] count;` | `wire` รับค่าจากตัวขับ เช่น `assign` หรือ output ของ module ย่อย ส่วน `reg` รับค่าจาก procedural block รูปแบบของ block เป็นตัวกำหนดว่าจะสังเคราะห์เป็นวงจรคำนวณหรือวงจรเก็บสถานะ `[22:0]` มี 23 บิต |
+| `parameter` และ `localparam` | ค่าคงที่ตอน build โดยปรับ `parameter` ตอนสร้าง instance ได้ ส่วน `localparam` ใช้กำหนดค่าภายในบล็อก |
+| `1'b0`, `8'hA5`, `23'd6_750_000` | ตัวเลขระบุความกว้าง ตามด้วยฐานสอง (`b`), ฐานสิบหก (`h`) หรือฐานสิบ (`d`) |
+| `assign done = (count == LIMIT);` | เปรียบเทียบอย่างต่อเนื่อง `==` คือการเปรียบเทียบ ส่วน `=` หลัง `assign` เชื่อมผลลัพธ์กับสัญญาณ |
+| `always @*` และ `=` | รูปแบบทั่วไปของ procedural combinational logic ให้กำหนดค่า output ทุกทางของ `if` หรือ `case` เพื่อหลีกเลี่ยง latch ที่ไม่ได้ตั้งใจ |
+| `always @(posedge clk)` และ `<=` | รูปแบบทั่วไปของการอัปเดตรีจิสเตอร์แบบ nonblocking ประเมินค่าด้านขวาจากสถานะปัจจุบัน แล้วนำผลไปเป็นสถานะถัดไป |
+| `bus[7:0]`, `bus[0]`, `{a, b}` | เลือกช่วงบิต เลือกหนึ่งบิต และนำบิตมาต่อกันตามลำดับ |
+| `if`, `else`, `case`, `begin ... end` | เลือกเงื่อนไขหรือค่าที่ตรงกัน และรวมหลายคำสั่งเป็นบล็อกเดียว |
+
+## ตัวอย่างย่อ · จาก top ลงไปถึงตัวนับ LED
+
+ตัวอย่างการสอนนี้แยกตัวนับออกเป็น module ย่อยเพื่อให้เห็นการเชื่อมต่อ เริ่มอ่านจาก `top` แล้วเปิด `blink_counter` เมื่อต้องการตอบว่า LED สลับเมื่อใด
+
+```{mermaid}
+flowchart LR
+    CLOCK["Oscillator บนบอร์ด<br/>clk · ขาชิป 45"] --> TOP["top<br/>port และการเชื่อม module"]
+    RESET["rst_n<br/>active-low reset"] --> TOP
+    subgraph BLINK["u_blink · blink_counter"]
+        COUNT["count<br/>ตัวนับ 23 บิต"] --> LIMIT["hit_limit<br/>เปรียบเทียบกับค่ากำหนด"]
+        LIMIT --> FF["LED flip-flop<br/>สลับสถานะ"]
+        LIMIT -->|เริ่มนับใหม่| COUNT
+    end
+    TOP -->|clk, rst_n| COUNT
+    TOP -->|clk, rst_n| FF
+    FF --> OUTPUT["top.led<br/>ขาชิป 10 → LED"]
+```
+
+```verilog
+module top (
+    input  wire clk,
+    input  wire rst_n,
+    output wire led
+);
+    blink_counter #(.HALF_CYCLES(23'd6_750_000)) u_blink (
+        .clk   (clk),
+        .rst_n (rst_n),
+        .led   (led)
+    );
+endmodule
+
+module blink_counter #(
+    parameter [22:0] HALF_CYCLES = 23'd6_750_000
+) (
+    input  wire clk,
+    input  wire rst_n,
+    output reg  led
+);
+    reg [22:0] count;
+    wire hit_limit;
+
+    assign hit_limit = (count == HALF_CYCLES - 23'd1);
+
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            count <= 23'd0;
+            led   <= 1'b0;
+        end else if (hit_limit) begin
+            count <= 23'd0;
+            led   <= ~led;
+        end else begin
+            count <= count + 23'd1;
+        end
+    end
+endmodule
+```
+
+- **ที่ top** พบ instance `u_blink` ของ module `blink_counter` ใน `.led(led)` ชื่อหลังจุดคือ port ของ module ย่อย ส่วนชื่อในวงเล็บคือสัญญาณฝั่ง top
+- **ในตัวนับ** `hit_limit` เปลี่ยนตามค่าปัจจุบันของ `count` เมื่อ `rst_n` เป็น 0 วงจรจะรีเซ็ตที่ขอบขาขึ้นถัดไป เมื่อถึงค่า `HALF_CYCLES - 1` จึงสลับ LED และเริ่มนับจากศูนย์ ที่ 27 MHz สลับทุก 0.25 วินาที จึงกะพริบครบ 2 คาบต่อวินาที
+- **ในไฟล์ S1 จริง** ตัวนับ LED ใช้ชื่อ `bcnt` และอยู่ใน `top` โดยตรง ลองไล่อีกเส้นทางจาก `assign tx = sh[0];` ย้อนเข้าบล็อกที่อัปเดต `sh` จะพบว่า UART เลื่อนบิตเมื่อ `tick` เป็น 1 ส่วนตัวนับ LED อัปเดตทุกขอบขาขึ้น ลองตรวจด้วยว่า `rst_n` ถูกใช้ในบล็อกใดก่อนสรุปพฤติกรรม reset จากชื่อ port
+
+**ลองอ่านเอง:** วาดเส้นทาง `clk → bcnt → led` และ `clk → tick → sh → tx` จากไฟล์ S1 จากนั้นชี้ว่าสัญญาณไหนเป็นค่าที่เก็บข้ามรอบ และทำนายสิ่งที่เปลี่ยนถ้าลดครึ่งคาบของ LED ลงครึ่งหนึ่ง ตรวจผลใน [ใบงาน S1](s1_worksheet.qmd)
+
+นำวงจรตัวนับไปรันและอ่าน waveform ใน [Verilog testbench และ simulation](verilog_testbench.qmd)
+
+แบบฝึกเพิ่มเติม [HDLBits: Module hierarchy](https://hdlbits.01xz.net/wiki/Module) และ [ไวยากรณ์ Verilog พื้นฐาน](https://hdlbits.01xz.net/wiki/Problem_sets)

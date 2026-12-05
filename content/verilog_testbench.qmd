@@ -1,0 +1,57 @@
+---
+title: "Verilog testbench และ simulation"
+subtitle: "รัน LED blink ของ S1 อ่าน waveform ใน GTKWave แล้วเทียบคาบกับ PicoScope"
+---
+
+## Testbench ทำหน้าที่อะไร
+
+Testbench สร้างสัญญาณเข้าให้วงจรที่กำลังทดสอบ (DUT) และตรวจว่าสัญญาณออกตรงตามที่คาด ในตัวอย่างนี้ testbench สร้าง clock และ reset ให้ `blink_counter` จาก [บทอ่าน Verilog แบบ top-down](verilog_intro.qmd) แล้วตรวจค่า LED ทุกขอบ clock หลังปล่อย reset
+
+```{mermaid}
+flowchart LR
+    TB["Testbench<br/>สร้าง clock และ reset"] -->|"clk, rst_n"| DUT["DUT · blink_counter<br/>ตัวนับและ FF ของ LED"]
+    DUT -->|led| CHECK["ตัวตรวจผล<br/>เทียบค่าที่คาดทีละรอบ"]
+    CHECK --> RESULT["PASS หรือรายงานรอบที่ผิด"]
+    DUT --> VCD["ไฟล์ VCD<br/>clk / rst_n / count / led"]
+    VCD --> VIEW["GTKWave<br/>อ่านรูปคลื่น"]
+```
+
+วงจรตัวอย่างใช้หลักการเดียวกับ S1 โดยสลับ LED หลังนับครบหนึ่งครึ่งคาบ และเพิ่ม reset สำหรับใช้สอน ใน testbench กำหนด `HALF_CYCLES = 4` เพื่อเห็นผลในไม่กี่รอบ ส่วน RTL บนบอร์ด S1 นับ **6,750,000 รอบต่อครึ่งคาบ** ที่ clock 27 MHz
+
+## รันด้วย Icarus Verilog
+
+ดาวน์โหลด [วงจร s1_blink.v](examples/s1_blink.v) และ [testbench s1_blink_tb.v](examples/s1_blink_tb.v) ไว้โฟลเดอร์เดียวกัน หรือเปิด `content/examples/` จาก repo เตรียม `iverilog`, `vvp` และ `gtkwave` ให้เรียกได้จาก terminal แล้วรันในโฟลเดอร์นั้น
+
+```powershell
+iverilog -g2012 -s s1_blink_tb -o s1_blink.vvp s1_blink.v s1_blink_tb.v
+vvp s1_blink.vvp
+gtkwave s1_blink.vcd
+```
+
+`-s` เลือก top ของ simulation ส่วน `-g2012` เปิด SystemVerilog เพื่อใช้ `$fatal` รายงานความล้มเหลว เมื่อตรวจผ่านควรเห็น `PASS: LED toggles every 4 clock cycles` และได้ไฟล์ `s1_blink.vcd` จาก `$dumpfile` กับ `$dumpvars` ลองเปลี่ยนเฉพาะค่า `HALF_CYCLES` ตอนต่อเข้า DUT เป็น 5 โดยคงค่าที่ testbench ใช้คำนวณเป็น 4 ตัวตรวจควรรายงาน mismatch ที่รอบ 4 แล้วจึงคืนค่าก่อนทำขั้นต่อไป
+
+## อ่าน waveform ใน GTKWave
+
+1. เปิด hierarchy `s1_blink_tb` แล้วเพิ่ม `clk`, `rst_n` และ `led` ลงในแถบสัญญาณ จาก instance `dut` เพิ่ม `count` และ `hit_limit` ตั้ง radix ของ `count` เป็น decimal
+2. ซูมช่วงปล่อย reset หลัง `rst_n` ขึ้นเป็น 1 ดูขอบขาขึ้นของ `clk` ทีละขอบ ค่าตัวนับเปลี่ยนเป็น 1, 2, 3 จากนั้นกลับเป็น 0 พร้อมสลับ LED ที่ขอบที่ 4 สังเกตว่า `hit_limit` ขึ้นระหว่างที่ `count = 3` ก่อน LED สลับ
+3. วาง marker ที่ขอบ LED สองขอบติดกันเพื่อวัด **ครึ่งคาบ** แล้ววัดระหว่างขอบชนิดเดียวกันเพื่อหาคาบเต็ม เทียบด้วยจำนวนรอบ clock ก่อนดูหน่วยเวลา
+
+![รูปคลื่นจำลองเชิงอุดมคติที่คาดหลังปล่อย reset โดย LED เปลี่ยนที่ขอบ clock รอบที่ 4 และ 8](examples/s1_blink_expected.png)
+
+รูปนี้แสดง **ค่าที่คาดจาก RTL** ช่วงหลังปล่อย reset ใช้ช่วยหาแพตเทิร์นเวลาเปิด VCD ของตัวเอง
+
+## เทียบกับ Tang Nano 4K และ PicoScope
+
+1. โหลด **baseline ของ S1** ตาม [ใบงาน](s1_worksheet.qmd) แล้วต่อช่อง A กับจุดสัญญาณ LED ที่ตรงกับขาชิป 10 ตาม pinout ของบอร์ด ต่อกราวด์โพรบกับ GND ร่วม
+2. เปิด DC coupling ตั้ง timebase เริ่มต้นประมาณ **100 ms/div** และ trigger ขาขึ้นที่กึ่งกลางระดับแรงดันที่สังเกตได้ ใช้ time rulers วัดขอบต่างชนิดที่ติดกันเป็นครึ่งคาบ และขอบขาขึ้นถึงขอบขาขึ้นเป็นหนึ่งคาบ ดู [การตั้ง PicoScope](picoscope_waveforms.qmd)
+3. บันทึก **ค่าที่วัดจริง** แยกจากค่าที่คำนวณ ถ้าคาบต่างจากที่คาด ให้เช็กค่า counter, clock, จุดต่อโพรบ และวิธีเลือกขอบก่อนสรุปผล
+
+| สิ่งที่เทียบ | Simulation แบบย่อ (ค่าที่คาด) | บอร์ด S1 (ค่าที่คาด) |
+|---|---:|---:|
+| รอบ clock ต่อการสลับ LED | 4 | 6,750,000 |
+| ครึ่งคาบ (ขอบติดกันต่างชนิด) | 148.152 ns | 0.25 s |
+| คาบเต็ม (ขอบชนิดเดียวกัน) | 296.304 ns | 0.50 s หรือ 2 Hz |
+
+ทั้งสองกรณีใช้กฎเดียวกันคือ **ครึ่งคาบ LED = จำนวนรอบต่อการสลับ ÷ ความถี่ clock** ใน GTKWave เห็นสถานะภายในอย่าง `count` และ `hit_limit` ส่วน PicoScope แสดงสิ่งที่เกิดขึ้นที่ขาจริง เช่น ระดับแรงดันและคาบที่วัดได้ ส่ง **ภาพ VCD พร้อม markers, ภาพ capture จาก PicoScope และตารางค่าที่วัดเทียบกับที่คาด**
+
+อ่านเพิ่มเติม [การรัน Icarus Verilog](https://steveicarus.github.io/iverilog/usage/getting_started.html) และ [ไฟล์รูปคลื่น VCD](https://steveicarus.github.io/iverilog/usage/vvp_flags.html)

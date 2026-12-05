@@ -11,7 +11,7 @@ subtitle: "core + UART ที่เราออกแบบเองบน APB2:
 :::
 
 ## คำถามขับเคลื่อน
-UART0 ใน M3 มีอยู่แล้ว ทำไมต้องสร้างเอง? เพราะ UART0 ใช้ตัวหารจำนวนเต็ม (115 200 คลาด **+0.16 %**) และ **ปรับจังหวะไม่ได้** ส่วนเครื่องทดสอบต้องเปลี่ยน baud rate จุดสุ่ม และความยาวเฟรมได้จากโค้ด **เราจะเพิ่มบล็อกของเราเข้าไปใน SoC ให้ CPU มองเห็นได้อย่างไร**
+UART0 ใน M3 ใช้ตัวหารจำนวนเต็ม (ที่ clock 27 MHz และเป้าหมาย 115200 baud คลาดประมาณ **+0.16%**) ส่วน custom UART ในบทนี้ให้เฟิร์มแวร์ตั้งอัตรา TX, อัตรา RX และตำแหน่งสุ่มอ่านแยกกันเพื่อทดสอบความคลาดเคลื่อน **เราจะเพิ่มบล็อก UART เข้าไปใน SoC ให้ CPU ตั้งค่าและรับส่งข้อมูลผ่าน APB2 ได้อย่างไร**
 
 ```{mermaid}
 flowchart LR
@@ -22,6 +22,35 @@ flowchart LR
     G --> B["บอร์ด: hello, world"]
     R -->|ไม่ผ่าน| S
 ```
+
+## สถาปัตยกรรม UART {#uart-architecture}
+
+UART แปลงข้อมูลระหว่าง **ไบต์ขนาน** ที่ CPU อ่านเขียน และ **บิตอนุกรม** บนขา TX/RX ทั้งสองฝั่งตกลง baud rate และรูปแบบเฟรมไว้ล่วงหน้า ตัวอย่างใน S3 ใช้ **8N1** คือ start bit ระดับต่ำ 1 บิต, ข้อมูล 8 บิตส่ง LSB ก่อน, ไม่มี parity และ stop bit ระดับสูง 1 บิต
+
+```{mermaid}
+flowchart TB
+    CPU["Cortex-M3 · C driver"] <-->|"APB2 อ่านและเขียน register"| APB["APB2 wrapper"]
+    APB -->|"เขียน TXDATA"| BUF["TX buffer · 1 ไบต์"]
+    BUF --> TX["TX shifter<br/>สร้างเฟรม 8N1"]
+    APB -->|"INC_TX"| TXNCO["TX NCO · tick 1× baud"]
+    TXNCO --> TX
+    TX --> TXPIN["ขา TX"]
+    RXPIN["ขา RX"] --> MUX["เลือก RX หรือ loopback"]
+    TX -.->|"LOOP = 1"| MUX
+    MUX --> SYNC["RX synchronizer"]
+    SYNC --> RX["RX engine<br/>ตรวจ start · สุ่มบิต · ตรวจ stop"]
+    APB -->|"INC_RX"| RXNCO["RX NCO · tick 16× baud"]
+    RXNCO --> RX
+    APB -->|"RX_CFG: จุดสุ่ม 0–15"| RX
+    RX --> DATA["RXDATA และ STATUS"]
+    DATA --> APB
+```
+
+- **TX:** เฟิร์มแวร์เขียนหนึ่งไบต์ลง `TXDATA` บัฟเฟอร์พักไบต์ไว้ก่อน แล้ว shifter ส่งเฟรมออกทีละบิตตาม tick ของ TX
+- **RX:** synchronizer นำสัญญาณเข้ามาใช้ในโดเมน `pclk` จากนั้น RX ตรวจ start bit และเลือกสุ่มหนึ่งครั้งต่อบิตที่ phase ใน `RX_CFG` เมื่อจบเฟรม CPU อ่านไบต์จาก `RXDATA` และตรวจ `RX_VALID` หรือ `FRAME_ERR` จาก `STATUS`
+- **ทดสอบ:** TX NCO และ RX NCO ใช้ `pclk` ร่วมกัน แต่ตั้งค่าอัตรา tick แยกกัน เปิด `LOOP[0]` เพื่อส่ง TX กลับเข้า RX ภายใน แล้วปรับ `INC_RX` กับ `RX_CFG` เพื่อดูขอบเขตผ่านใน [S4](s4_tunable.qmd) เมื่อวัดผ่านขาจริง ให้เทียบเฟรมกับ [PicoScope Serial Decoding](picoscope_waveforms.qmd)
+
+แผนผังอ้างอิง [RTL ของ custom UART](https://github.com/vsupacha/soc-bootcamp/blob/main/components/03_uart_tester/rtl/uart_apb.v)
 
 ## งานร่วมกับ Claude (skills.md §11–12)
 ทีมเขียนสเปกก่อน แล้วจึงสั่ง ตัวอย่าง prompt (ตามแม่แบบ §11.4)

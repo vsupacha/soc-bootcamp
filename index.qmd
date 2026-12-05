@@ -47,7 +47,7 @@ flowchart LR
 
 ::: {.callout-note}
 ## เริ่มเรียน
-อ่าน [พื้นฐาน FPGA และ SoC](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน S1](content/s1_worksheet.qmd) และ [แบบทดสอบ S1](content/s1_quiz.qmd)
+ก่อนเริ่ม S1 อ่าน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน S1](content/s1_worksheet.qmd) และ [แบบทดสอบ S1](content/s1_quiz.qmd) เมื่อเข้าสู่ S2 ให้อ่าน [การออกแบบ SoC](content/soc_design.qmd)
 
 ผล LED ของ S1–S2 ยืนยันบนบอร์ดแล้ว การรับข้อความ UART ของ S1 ยังรอผลวัด ดู [สถานะการทดสอบ S3–S5](content/instructor_setup.qmd) ก่อนเริ่มใช้บอร์ดในขั้นถัดไป
 :::

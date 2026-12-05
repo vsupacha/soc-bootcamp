@@ -1,0 +1,67 @@
+---
+title: "การออกแบบ SoC"
+subtitle: "จาก CPU ที่สร้างด้วยลอจิก สู่การออกแบบ hardware, software และ interface ร่วมกัน"
+---
+
+## Arm Cortex-M3 บน Tang Nano 4K
+
+**Arm Cortex-M3** เป็นแกนประมวลผล **32 บิต** สำหรับไมโครคอนโทรลเลอร์ ใช้สถาปัตยกรรม **Armv7-M**, คำสั่ง Thumb/Thumb-2 และมี NVIC สำหรับรับและจัดลำดับความสำคัญของ interrupt ตัวอย่าง MCU ที่ใช้แกนนี้คือ **STM32F103** ในตระกูล STM32F1 ของ STMicroelectronics [Arm Cortex-M3](https://support.arm.com/compute-ip/cortex-m3) และ [ST STM32F1](https://www.st.com/en/microcontrollers-microprocessors/stm32f1-series.html)
+
+ในแกน CPU มี ALU สำหรับคำนวณ, register file สำหรับเก็บค่าที่ใช้งาน, program counter สำหรับชี้คำสั่งถัดไป และ control logic สำหรับถอดรหัสคำสั่ง บน Tang Nano 4K วงจร Cortex-M3 เป็น **hard core** ที่ฝังในชิป Gowin เฟิร์มแวร์ C จึงรันบนแกนที่มีอยู่ ส่วน FPGA fabric ใช้สร้าง peripheral เพิ่มเองได้ ลักษณะที่ใช้ร่วมกับ STM32F103 คือสถาปัตยกรรมของ CPU ส่วน address, clock และ peripheral ต้องดูจากชิปที่ใช้งาน
+
+## เมื่อมี CPU เราต้องออกแบบโปรแกรมและหน่วยความจำด้วย
+
+CPU ดึงคำสั่งมาถอดรหัสและดำเนินการตามลำดับที่โปรแกรมกำหนด คำสั่ง branch และ interrupt สามารถเปลี่ยนลำดับนั้นได้ ขณะ CPU ทำงาน peripheral ใน fabric เช่น ตัวจับเวลาและตัวรับ UART ยังทำงานตาม clock ของตัวเองได้
+
+| ส่วน | หน้าที่ใน S2 |
+|---|---|
+| **Flash 32 KiB** เริ่มที่ `0x0000_0000` | เก็บคำสั่งของ firmware, reset vector, ค่าคงที่ และค่าเริ่มต้นของตัวแปรที่ต้องนำไปไว้ใน SRAM |
+| **SRAM 16 KiB** เริ่มที่ `0x2000_0000` | เก็บข้อมูลที่แก้ได้ เช่น ตัวแปร, buffer และ stack ขณะที่โปรแกรมทำงาน |
+| **รีจิสเตอร์ I/O** เช่น GPIO0 ที่ `0x4001_0000` | address ที่ bus ส่งคำสั่งอ่านหรือเขียนไปยัง peripheral การเขียนอาจเปลี่ยนขาบอร์ดหรือเริ่มงานในวงจร |
+
+ใน S2 เมื่อ reset, startup code คัดลอกค่าเริ่มต้นของ `.data` จาก flash ไป SRAM และล้าง `.bss` ก่อนเข้า `main()` ตำแหน่งมาจาก linker script `m3_blink/fw/gowin_m3.ld` ส่วน bitstream กำหนดวงจรและเส้นทางสัญญาณของ FPGA
+
+```{mermaid}
+flowchart LR
+    CPU["Cortex-M3<br/>ดึงและรันคำสั่ง"] <--> BUS["AHB / bus fabric"]
+    BUS --> FLASH["Flash<br/>คำสั่งและค่าคงที่"]
+    BUS <--> SRAM["SRAM<br/>ข้อมูลและ stack"]
+    BUS --> APB["APB2"]
+    APB <--> REG["Register map<br/>ตั้งค่า เริ่มงาน อ่านผล"]
+    REG <--> RTL["Peripheral RTL<br/>จับเวลา ส่งบิต เก็บผล"]
+    RTL <--> IO["ขา FPGA ↔ อุปกรณ์ที่ทดสอบ"]
+```
+
+## HW/SW co-design คือออกแบบสองฝั่งพร้อมจุดเชื่อม
+
+| งานออกแบบ | ตัวอย่างเครื่องทดสอบ UART |
+|---|---|
+| **Hardware** สร้างวงจรเฉพาะงานที่ทำงานพร้อมกันและกำหนดจังหวะได้เป็นรอบ clock | สร้าง baud tick, เลื่อนบิต TX, สุ่มอ่าน RX และเก็บผล |
+| **Software** รันลำดับงาน จัดการข้อมูล ตัดสินใจตามกติกาโปรโตคอล และคำนวณผล | เลือก baud, เตรียมข้อมูล, วนกวาดจุดสุ่ม, เปรียบเทียบผลและสร้าง shmoo plot |
+| **Integration** กำหนด bus, memory map, register map, reset และวิธีแจ้งว่างานเสร็จ | bus ถอด address ไปยัง UART แต่ละตัว Driver เขียนค่าเริ่มและอ่านสถานะผ่านรีจิสเตอร์ตามข้อตกลงเดียวกับ RTL |
+
+**Memory map** บอกว่า address ช่วงใดเป็น flash, SRAM หรือ peripheral ตัวใด **Register map** บอกว่า offset แต่ละตัวของ peripheral ใช้ทำอะไร อ่านหรือเขียนได้อย่างไร และเริ่มต้นด้วยค่าใด เช่น กำหนดว่า software เขียนค่าตั้งและคำสั่งเริ่ม จากนั้นอ่านสถานะจนพร้อมอ่านผล หรือรอ interrupt ถ้าระบบรองรับ หากสองฝั่งตกลงความหมายของบิตและจังหวะอัปเดตไม่ตรงกัน งานทดสอบอาจค้างหรืออ่านผลจากรอบก่อน
+
+ตัวอย่างที่ติดตามได้บนบอร์ดคือการตั้ง GPIO0 bit 0 เป็น output แล้วสลับ `GPIO0->DATAOUT` ใน C การเขียนผ่าน bus ไปถึงรีจิสเตอร์ GPIO และสัญญาณออกทางขา 10 ทำให้ LED กะพริบ ใน [S2: SoC blink](s2_soc_arch.qmd) ผู้เรียนจะไล่เส้นทางนี้จาก C ถึงขาจริง ส่วน [S3: custom UART](s3_custom_uart.qmd) เพิ่ม peripheral ของทีมเข้ากับ APB2
+
+## ตรวจทั้งวงจร โปรแกรม และการทำงานร่วมกัน
+
+1. **เริ่มจากข้อกำหนดเดียวกัน** ระบุข้อมูลเข้า ผลที่คาด และเวลาที่ต้องตอบ แล้วตัดสินใจว่างานไหนอยู่ใน RTL งานไหนอยู่ใน firmware
+2. **เขียนข้อตกลงที่ใช้ได้ทั้งสองฝั่ง** ระบุ address, offset, บิต, ค่า reset และลำดับสั่งงาน หากมีหลาย clock domain ให้กำหนดวิธีส่งสัญญาณข้าม domain ด้วย
+3. **เก็บหลักฐานแยกตามชั้น** ใช้ RTL simulation ตรวจพฤติกรรมวงจร ใช้ผล build ตรวจ resource, timing และขนาดโปรแกรม จากนั้นทดสอบว่า firmware เข้าถึง peripheral และให้ผลที่คาดบนบอร์ด
+
+ดูงบ LUT, FF, BSRAM และ I/O ที่ต้องใช้ในการตัดสินใจใน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](fpga_soc_concepts.qmd)
+
+## ต่อยอดด้วย RISC-V soft core บน Tang Nano 9K และ 20K
+
+หลักการ HW/SW co-design ใช้ได้กับแกนประมวลผลหลายชนิด **RISC-V** คือสถาปัตยกรรมชุดคำสั่ง (ISA) ส่วน **PicoRV32** คือวงจร CPU ตัวอย่างที่ทำตามชุดคำสั่งนี้ เมื่อสังเคราะห์ RTL ของ CPU ลงใน FPGA จะได้ **soft core** ที่ใช้งบ LUT และ FF ของ fabric แล้วรันเฟิร์มแวร์ที่คอมไพล์สำหรับ RISC-V การสร้าง SoC ยังต้องต่อหน่วยความจำสำหรับคำสั่งและข้อมูล รวมทั้ง bus และ peripheral เช่น UART หรือ GPIO [โครงการ PicoRV32](https://github.com/YosysHQ/picorv32)
+
+**สำหรับเครื่องทดสอบใน bootcamp ให้ใช้ Cortex-M3 บน Tang Nano 4K และย้ายการทดลอง RISC-V ไปที่ 9K หรือ 20K** ตัวอย่างเครื่องทดสอบ `pattern_i2c` ใช้ BSRAM ครบ 10 ก้อนอยู่แล้ว (SRAM ของ M3 8 ก้อนและ vector engine 2 ก้อน) หากออกแบบใหม่ด้วย soft core ต้องจัดงบให้ CPU, หน่วยความจำ, bus และ peripheral พร้อมกัน ความเป็นไปได้ของ RISC-V บน 4K จึงขึ้นกับขนาดของ core และหน่วยความจำที่เลือก โดยเฉพาะเมื่อจำเป็นต้องเก็บฟังก์ชันของเครื่องทดสอบไว้ครบ [ผล build ของเครื่องทดสอบ](https://github.com/vsupacha/soc-bootcamp/blob/main/components/GENERIC_SOC.md)
+
+| บอร์ด | LUT4 | BSRAM รวม | แนวทางและตัวอย่าง |
+|---|---:|---:|---|
+| Tang Nano 4K | 4,608 | 180 Kbit | ใช้ Cortex-M3 ที่ฝังมาในชิปสำหรับ SoC ของ bootcamp |
+| Tang Nano 9K | 8,640 | 468 Kbit | [Sipeed picotiny](https://github.com/sipeed/TangNano-9K-example/blob/main/README.md#picotiny) ใช้ PicoRV32 พร้อม UART, โปรแกรมใน SPI Flash และ HDMI terminal |
+| Tang Nano 20K | 20,736 | 828 Kbit | [RV32I SoC บน Tang Nano 20K](https://github.com/calint/tang-nano-20k--riscv--cache-sdram) ใช้ soft core ร่วมกับ cache, SDRAM, flash และ SD card |
+
+เริ่มอ่านโครงการ 9K เพื่อดูว่า CPU เชื่อมกับโปรแกรมใน flash และ UART อย่างไร ส่วนโครงการ 20K แสดงว่าการเพิ่มหน่วยความจำภายนอกและ cache ทำให้มีวงจรและ interface เพิ่มขึ้นด้วย [ตารางเปรียบเทียบบอร์ด Sipeed](https://wiki.sipeed.com/hardware/en/tang/index.html)
