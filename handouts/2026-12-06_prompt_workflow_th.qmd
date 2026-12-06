@@ -72,26 +72,37 @@ format:
 ## Prompt อ้างอิง
 
 ```text
-นี่คือ Pre-lab P01 บน Windows ให้เริ่มจากอ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น
-และ §1–2 แล้วใช้คำสั่งติดตั้งและตรวจจากคู่มือนั้น
-ตรวจ git --version, git status --short --branch และ git remote get-url origin
-ตรวจว่า repo นี้มี skills.md, tn4k_hello/build.ps1 และ content/examples/p01_blink_tb.v
-Python และ Gowin EDA Education ติดตั้งเองแล้ว Gowin อยู่ที่ [โฟลเดอร์ติดตั้ง Gowin]
+[บริบท] Pre-lab P01 บน Windows เปิด repo ที่ clone ไว้แล้ว ให้อ่านกฎที่ใช้ทุกขั้น
+         และ §1–2 ใน skills.md ก่อนตรวจหรือติดตั้งเครื่องมือ
 
-ตรวจเวอร์ชัน Python, การใช้ tomllib และไฟล์ gw_sh.exe กับ programmer_cli.exe
-ตรวจชุด build ใน venv ที่สคริปต์ P01 ใช้ (%USERPROFILE%\.venvs\fpga)
-ตรวจ Icarus Verilog (iverilog, vvp) และ GTKWave สำหรับเปิด VCD
+[เป้าหมาย] ยืนยันว่าเปิด repo ถูกชุดและเครื่องพร้อมสำหรับ simulation กับ build ของ P01
 
-ถ้าขาดเครื่องมือ ให้เสนอขั้นตอนตาม skills.md §1–2
-ให้ฉันอนุมัติก่อนติดตั้ง หรือก่อนตั้ง GOWIN_HOME หรือ PATH แบบถาวร
-ให้หยุดก่อน build หรือโปรแกรมบอร์ด ไม่เปลี่ยนไดรเวอร์ในขั้นนี้
-รายงานเครื่องมือ | คำสั่งตรวจ | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
+[สเปก] Python 3.11 ขึ้นไปและใช้ tomllib ได้
+       Gowin EDA Education อยู่ที่ [โฟลเดอร์ติดตั้ง Gowin]
+       ต้องมี IDE/bin/gw_sh.exe และ Programmer/bin/programmer_cli.exe
+       ชุด build ใช้ venv %USERPROFILE%\.venvs\fpga และ simulation ใช้ OSS CAD Suite
+
+[ขั้นตอน] 1. รัน git --version, git status --short --branch,
+             git remote get-url origin และ git log -1 --oneline
+             ตรวจ skills.md, tn4k_hello/build.ps1 และ content/examples/p01_blink_tb.v
+          2. ตรวจ Python, Gowin, yowasp-yosys, yowasp-nextpnr-himbaechel-gowin,
+             apycula, iverilog, vvp และ GTKWave หากขาด GTKWave ให้แจ้งแยก
+             และเสนอวิธีเปิด VCD บนเครื่องแล็บ
+          3. ถ้าขาดเครื่องมือ OSS ให้เสนอแหล่งดาวน์โหลดและตำแหน่งติดตั้งตาม §1–2
+             รอทีมอนุมัติก่อนติดตั้งหรือตั้ง GOWIN_HOME, OSS_CAD หรือ PATH แบบถาวร
+             เมื่ออนุมัติแล้วให้เตรียมเฉพาะส่วนที่ขาดและตรวจซ้ำ
+
+[ข้อห้าม] หยุดก่อน build หรือโปรแกรมบอร์ด และอย่าเปลี่ยนไดรเวอร์ในขั้นนี้
+
+[หลักฐาน] รายงาน path ของ repo, branch, origin และ commit ที่ตรวจพบ
+          ตามด้วยตาราง เครื่องมือ | คำสั่งตรวจ | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
 ```
 
 ## ผลที่คาด
 
 | รายการ | ผลที่ควรเห็น |
 |---|---|
+| Git | รายงาน root ของ repo, branch, origin และ commit |
 | Python | 3.11 ขึ้นไป และ import `tomllib` ได้ |
 | Gowin | พบ `IDE\bin\gw_sh.exe` และ `Programmer\bin\programmer_cli.exe` |
 | `GOWIN_HOME` | ชี้ไปที่โฟลเดอร์ที่ครอบ `IDE` และ `Programmer` (ตั้งหลังทีมอนุมัติ) |

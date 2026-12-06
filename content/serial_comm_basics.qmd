@@ -18,4 +18,4 @@ subtitle: "อ่านขาสัญญาณ จังหวะ และต�
 | [SPI](serial_spi.qmd){#serial-spi} | SCK, MOSI, MISO และ CS | [ส่ง 2 ไบต์ในช่วง CS เดียวกัน](serial_spi.qmd#serial-spi-example){#serial-spi-example} |
 | [I²S](serial_i2s.qmd){#serial-i2s} | BCLK, WS และ SD | [อ่านขอบ WS และคำนวณ bit clock สำหรับสเตอริโอ](serial_i2s.qmd#serial-i2s-example){#serial-i2s-example} |
 
-เริ่มจาก [UART](serial_uart.qmd) ก่อนทำ P03–P05 ส่วน I²C ใช้เป็นพื้นฐานสำหรับ [โครงงานนักศึกษา](pbl.qmd#i2c-project)
+เริ่มจาก [UART](serial_uart.qmd) ก่อนทำ P03–P05 และใช้หน้าของโปรโตคอลอื่นเป็นข้อมูลอ้างอิงตามอุปกรณ์ที่เลือก

@@ -53,4 +53,4 @@ repeated START → [0x2A R] → ACK → [0xA6] → NACK → STOP
 
 ถ้าอ่านหลายไบต์ controller จะ ACK ไบต์ที่ยังต้องการอ่านต่อและ NACK ไบต์สุดท้าย หาก decoder แสดง address รวมบิต R/W ตัวอย่างนี้จะเห็น `0x54` ตอนเขียนและ `0x55` ตอนอ่าน ทั้งคู่หมายถึงชิป 7 บิตที่ `0x2A` ตรวจขนาด pointer การเลื่อน pointer อัตโนมัติ และลำดับไบต์จาก datasheet ของอุปกรณ์ที่จะใช้ [สเปก I²C ของ NXP](https://www.nxp.com/docs/en/user-guide/UM10204.pdf)
 
-ใช้แนวคิดนี้ออกแบบธุรกรรมใน [โครงงาน I²C](pbl.qmd#i2c-project) และเทียบ START, ACK/NACK กับรูปคลื่นตาม [คู่มือ PicoScope](picoscope_waveforms.qmd#scope-i2c)
+หากต้องการเปรียบเทียบกับสัญญาณจริง ให้ดูตัวอย่างการอ่าน START และ ACK/NACK ใน [คู่มือ PicoScope](picoscope_waveforms.qmd#scope-i2c)

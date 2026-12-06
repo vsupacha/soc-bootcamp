@@ -34,7 +34,7 @@ Each stage ends when the team has **evidence**, not when the AI assistant says i
 | P04 tunable peripherals | timing values are registers | UART RX ppm × sample-phase shmoo in simulation (section 11.7); board shmoo and I2C `MODEL_TVD` × `T_SMP` later | 10, 11 | `content/p04_worksheet.qmd` |
 | P05 full custom chip | SoC built for the test, vector engine | UART vector engine A–D in simulation, BSRAM budget with `--check` (`socs/pattern_uart.toml`) | 12, 13 | `content/p05_worksheet.qmd` |
 
-The in-class P01–P05 worksheets focus on UART. Use the Thai worksheets as the learner prompt source; I2C is a separate student project. Section 14.4 gives English prompts.
+The in-class P01–P05 worksheets focus on UART. Use the Thai worksheets as the learner prompt source. The I2C examples are optional technical references. Section 14.4 gives English prompts.
 
 ### Rules for the AI assistant in every stage
 
@@ -581,7 +581,7 @@ Any serial bus is a sequence of pin states. The vector engine plays one **step**
 
 **P05 worksheet:** use `content/p05_worksheet.qmd` for UART vectors, the runnable UART-only testbench and the `pattern_uart` budget.
 
-### Engineering reference for the I2C project
+### I2C engineering reference
 
 **1. Make vectors.** For I2C, ch0 = SCL and ch1 = SDA. Master bits drive SDA, and slave bits are checked at one chosen phase:
 ```powershell
@@ -748,7 +748,7 @@ On the board later, the team writes the whole prompt: `uartx_set_rx_ppm(u, baud,
 [Evidence] Commands, A–D log, VCD and an explanation of PAT_STATUS vs UART_STATUS.
 ```
 
-For the separate I2C student project, the team defines the spec and writes its own prompt. Engineering references:
+Optional references for I2C design and verification:
 - Read skills.md §12–13, `components/07_pattern/README.md`, `tools/i2c_vectors.py` and `socs/pattern_i2c.toml`.
 - `i2c_vectors.py` makes a register **read** (`--phases`, `--sample`, `--expect`). A write and the fault vectors (NACK, SCL glitch, missing STOP) do not exist yet. If your prompt asks the AI assistant to add them, also ask for a simulation that proves them against the golden model and a deliberately wrong expectation.
 - Expected values come from the ADS1115 datasheet, not from the AI assistant. Note that the golden model's OS bit is not the real chip's.
