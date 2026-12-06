@@ -1,9 +1,10 @@
 ---
 title: "P04 · UART shmoo — ใบงาน"
 subtitle: "รัน APB simulation วาดหน้าต่างผ่าน และอธิบายการเลื่อนจุดสุ่มอ่าน"
+aliases: ["s4_worksheet.html"]
 ---
 
-เปิด [บทเรียน P04](s4_tunable.qmd) และ [ใบงาน APB ของ P03](s3_worksheet.qmd) ให้ Claude Code ทำงานแบบ Local จากโฟลเดอร์เดียวกับ `skills.md` งานนี้จบได้ด้วย simulation โดยใช้ UART RTL และ testbench ที่มีอยู่
+เปิด [บทเรียน P04](p04_tunable.qmd) และ [ใบงาน APB ของ P03](p03_worksheet.qmd) ให้ผู้ช่วย AI ทำงานบนเครื่องจากโฟลเดอร์เดียวกับ `skills.md` งานนี้จบได้ด้วย simulation โดยใช้ UART RTL และ testbench ที่มีอยู่
 
 ## P04.1 ตั้งแกนและทำนายจุดสุ่มก่อนรัน {#s4-1}
 
@@ -27,16 +28,16 @@ subtitle: "รัน APB simulation วาดหน้าต่างผ่า�
 
 **ควรอธิบายได้:** ยิ่งผ่านหลายบิต ความต่างของคาบยิ่งสะสม แบบคำนวณนี้ประมาณจาก stop bit ของเฟรมต่อเนื่อง ผล RTL ยังขึ้นกับการตรวจ start, ขั้นของ phase, synchronizer และแพตเทิร์นที่ใช้
 
-## P04.2 ใช้ Claude รัน UART shmoo ใน simulation {#s4-2}
+## P04.2 ใช้ผู้ช่วย AI รัน UART shmoo ใน simulation {#s4-2}
 
-ใช้โครง prompt P04 จาก `skills.md` §14.4 เติมเป้าหมายกับเกณฑ์ผ่านของทีมจาก P04.1 และจากหัวกราฟใน testbench แล้วส่งให้ Claude Code
+ใช้โครง prompt P04 จาก `skills.md` §14.4 เติมเป้าหมายกับเกณฑ์ผ่านของทีมจาก P04.1 และจากหัวกราฟใน testbench แล้วส่งให้ผู้ช่วย AI
 
 ```text
 [บริบท] อ่าน skills.md §11 โดยเฉพาะ §11.1–11.2, components/03_uart_tester/README.md
 และ components/sim/tb_apb.v
 [เป้าหมาย] <ทีมเขียนว่าต้องการอธิบายหน้าต่างผ่านของ RX อย่างไร>
 [สเปก] <ทีมใส่ baud ของ TX, ช่วงและก้าว ppm, phase, จำนวนไบต์ และเกณฑ์ผ่าน>
-[ขั้นตอน] ใช้คำสั่ง Icarus ในหัวข้อ P03.2 ของ content/s3_worksheet.qmd จาก root ของ repo
+[ขั้นตอน] ใช้คำสั่ง Icarus ในหัวข้อ P03.2 ของ content/p03_worksheet.qmd จาก root ของ repo
 ถ้ายังเรียก Icarus ไม่ได้ ให้แจ้งขั้นที่ขาดแล้วใช้ Pre-lab ตรวจเครื่องมือ
 [ขอบเขต] ใช้ testbench และ RTL เดิม รันเฉพาะ simulation
 [หลักฐาน] คัดลอกหัวกราฟ แถวข้อมูลทั้ง 13 แถว และบรรทัด Result จาก stdout
@@ -48,9 +49,13 @@ subtitle: "รัน APB simulation วาดหน้าต่างผ่า�
 
 ## P04.3 อ่านกราฟจากผลรันจริง {#s4-3}
 
+ก่อนอ่านกราฟ ให้เปิด [waveform เฟรมปกติเทียบกับ stop bit ผิดใน P03.2](p03_worksheet.qmd#uart-stop-waveforms) แล้วชี้ว่าจุดสุ่มตกบนระดับใด และทำไมกรณีที่ `RXDATA` ตรงแต่ `FRAME_ERR=1` จึงต้องนับว่าไม่ผ่าน
+
+ตัวอย่าง P03 จงใจเปลี่ยนระดับ stop bit ที่ขา RX ส่วน shmoo ใช้ TX ส่งเฟรมปกติ แล้วเปลี่ยนอัตราและ phase ของ RX ถ้าพบช่อง `.` ให้ตรวจทั้ง **ไบต์ที่รับได้**, **สถานะ frame error** และ **การรับทันเวลาหรือไม่** ก่อนสรุปสาเหตุจากกราฟ
+
 นำ offset ไปไว้ที่แกน Y และ phase 0–15 ไปไว้ที่แกน X ใช้สีหรือสัญลักษณ์สองแบบแทน `#` กับ `.` กราฟด้านล่างมาจากการรัน `tb_apb.v` ด้วย Icarus Verilog
 
-![กราฟ shmoo จากผล simulation ของ UART ตัวส่งคงที่ 115200 baud แกนนอนเป็น phase 0 ถึง 15 แกนตั้งเป็น RX offset ใน ppm](examples/s4_uart_shmoo.png)
+![กราฟ shmoo จากผล simulation ของ UART ตัวส่งคงที่ 115200 baud แกนนอนเป็น phase 0 ถึง 15 แกนตั้งเป็น RX offset ใน ppm](examples/p04_uart_shmoo.png)
 
 | วิธีอ่าน | ตัวอย่างจากผลจำลอง |
 |---|---|

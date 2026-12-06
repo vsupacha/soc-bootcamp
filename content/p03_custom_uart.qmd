@@ -2,6 +2,7 @@
 title: "P03 · Custom UART"
 subtitle: "อ่าน register map ทดสอบ APB แล้วประกอบ Cortex-M3 กับ custom UART"
 toc-depth: 3
+aliases: ["s3_custom_uart.html"]
 ---
 
 ::: {.project-card}
@@ -11,7 +12,7 @@ toc-depth: 3
 **เวลาโดยประมาณ:** 7–9 ชม. สำหรับทีมใหม่ตามรีวิว · **สถานะ:** ยืนยัน APB2 และ self-test จาก LED กะพริบช้าบนบอร์ดเมื่อ 5 ธ.ค. 2026 ส่วนการอ่านสถานะ reset ออก console และข้อความ `hello, world` ที่ขา TX ยังรอวัด · **ไฟล์:** `socs/hello_uart.toml`, `components/01_sys/`, `components/03_uart_tester/`, `skills.md` §11–12
 :::
 
-เปิด [ใบงาน P03](s3_worksheet.qmd) ไปพร้อมบทเรียน รอบแรกใช้ RTL และ driver ที่มีใน repo เป็นตัวอ้างอิง ทีมอ่านสัญญาของบล็อก แล้วใช้ Claude ตรวจ ประกอบ SoC และเพิ่มส่วนส่งข้อความในเฟิร์มแวร์ที่ generate
+เปิด [ใบงาน P03](p03_worksheet.qmd) ไปพร้อมบทเรียน รอบแรกใช้ RTL และ driver ที่มีใน repo เป็นตัวอ้างอิง ทีมอ่านสัญญาของบล็อก แล้วใช้ผู้ช่วย AI ตรวจ ประกอบ SoC และเพิ่มส่วนส่งข้อความในเฟิร์มแวร์ที่ generate
 
 ## คำถามขับเคลื่อน
 UART0 ใน M3 ใช้ตัวหารจำนวนเต็ม (ที่ clock 27 MHz และเป้าหมาย 115200 baud คลาดประมาณ **+0.16%**) ส่วน custom UART ในบทนี้ให้เฟิร์มแวร์ตั้งอัตรา TX, อัตรา RX และตำแหน่งสุ่มอ่านแยกกันเพื่อทดสอบความคลาดเคลื่อน **เราจะเพิ่มบล็อก UART เข้าไปใน SoC ให้ CPU ตั้งค่าและรับส่งข้อมูลผ่าน APB2 ได้อย่างไร**
@@ -51,13 +52,13 @@ flowchart TB
 
 - **TX:** เฟิร์มแวร์เขียนหนึ่งไบต์ลง `TXDATA` บัฟเฟอร์พักไบต์ไว้ก่อน แล้ว shifter ส่งเฟรมออกทีละบิตตาม tick ของ TX
 - **RX:** synchronizer นำสัญญาณเข้ามาใช้ในโดเมน `pclk` จากนั้น RX ตรวจ start bit และเลือกสุ่มหนึ่งครั้งต่อบิตที่ phase ใน `RX_CFG` เมื่อจบเฟรม CPU อ่านไบต์จาก `RXDATA` และตรวจ `RX_VALID` หรือ `FRAME_ERR` จาก `STATUS`
-- **ทดสอบ:** TX NCO และ RX NCO ใช้ `pclk` ร่วมกัน แต่ตั้งค่าอัตรา tick แยกกัน เปิด `LOOP[0]` เพื่อส่ง TX กลับเข้า RX ภายใน แล้วปรับ `INC_RX` กับ `RX_CFG` เพื่อดูขอบเขตผ่านใน [P04](s4_tunable.qmd) เมื่อวัดผ่านขาจริง ให้เทียบเฟรมกับ [PicoScope Serial Decoding](picoscope_waveforms.qmd#scope-uart)
+- **ทดสอบ:** TX NCO และ RX NCO ใช้ `pclk` ร่วมกัน แต่ตั้งค่าอัตรา tick แยกกัน เปิด `LOOP[0]` เพื่อส่ง TX กลับเข้า RX ภายใน แล้วปรับ `INC_RX` กับ `RX_CFG` เพื่อดูขอบเขตผ่านใน [P04](p04_tunable.qmd) เมื่อวัดผ่านขาจริง ให้เทียบเฟรมกับ [PicoScope Serial Decoding](picoscope_waveforms.qmd#scope-uart)
 
 แผนผังอ้างอิง [RTL ของ custom UART](https://github.com/vsupacha/soc-bootcamp/blob/main/components/03_uart_tester/rtl/uart_apb.v)
 
-## งานร่วมกับ Claude (skills.md §11–12)
+## งานร่วมกับผู้ช่วย AI (skills.md §11–12)
 
-กรอกขา อัตรา baud ข้อความ และเกณฑ์ผ่านจาก manifest แล้วใช้ prompt ใน [ใบงาน P03](s3_worksheet.qmd#s3-prompt) เพื่อไล่จาก register map และ APB simulation ไปถึงเฟิร์มแวร์ที่ส่งข้อความ
+กรอกขา อัตรา baud ข้อความ และเกณฑ์ผ่านจาก manifest แล้วใช้ prompt ใน [ใบงาน P03](p03_worksheet.qmd#s3-prompt) เพื่อไล่จาก register map และ APB simulation ไปถึงเฟิร์มแวร์ที่ส่งข้อความ
 
 ## เป้าหมายการเรียนรู้
 - จังหวะ APB (setup → access) และการอ่าน register map จาก ID, status, W1C, `TXDATA`, `RXDATA` และ `INFO`
@@ -69,23 +70,23 @@ flowchart TB
 
 ### P03.1 อ่าน register map และทำนายเส้นทางหนึ่งไบต์
 
-ตาราง offset, access และผลของ `TXDATA` / `RXDATA` [เปิดใบงาน P03.1](s3_worksheet.qmd#s3-1)
+ตาราง offset, access และผลของ `TXDATA` / `RXDATA` [เปิดใบงาน P03.1](p03_worksheet.qmd#s3-1)
 
 ### P03.2 จำลอง APB setup/access และ UART loopback
 
-`Result: 0 error(s)` พร้อม SYS/UART ID และ byte lane ตามใบงาน [เปิดใบงาน P03.2](s3_worksheet.qmd#s3-2)
+`Result: 0 error(s)` พร้อม SYS/UART ID และ byte lane ตามใบงาน จากนั้นเทียบ `STATUS` ของเฟรมปกติกับ stop bit ผิด [เปิดใบงาน P03.2](p03_worksheet.qmd#s3-2) · [ดู waveform UART](p03_worksheet.qmd#uart-stop-waveforms)
 
 ### P03.3 ตรวจ manifest ปกติและตัวอย่างที่จงใจใส่ข้อผิดพลาด
 
-SYS slot 1, UART_A slot 2 และตัวอย่าง error ขาชนจาก manifest ทดสอบ [เปิดใบงาน P03.3](s3_worksheet.qmd#s3-3)
+SYS slot 1, UART_A slot 2 และตัวอย่าง error ขาชนจาก manifest ทดสอบ [เปิดใบงาน P03.3](p03_worksheet.qmd#s3-3)
 
 ### P03.4 Generate, เพิ่มข้อความและ build-only
 
-`SOC_MAP.md`, BSP, bitstream และ `fw/soc.bin` [เปิดใบงาน P03.4](s3_worksheet.qmd#s3-4)
+`SOC_MAP.md`, BSP, bitstream และ `fw/soc.bin` [เปิดใบงาน P03.4](p03_worksheet.qmd#s3-4)
 
 ### P03.5 เมื่อได้รับอนุมัติ โปรแกรมและวัด custom UART
 
-คาดว่า self-test ผ่านและอ่าน `hello, world` ที่ TX ของ UART_A หลัง reset [เปิดใบงาน P03.5](s3_worksheet.qmd#s3-5)
+คาดว่า self-test ผ่านและอ่าน `hello, world` ที่ TX ของ UART_A หลัง reset [เปิดใบงาน P03.5](p03_worksheet.qmd#s3-5)
 
 แยกผลจำลอง ผล build และผลบนบอร์ดในรายงาน ถ้ายังไม่มีบอร์ดหรือจุดต่อยังรอยืนยัน ให้ส่งผลถึง P03.4 และระบุ P03.5 ว่า **ยังไม่ได้รัน** ผล self-test เดิมยืนยันว่า peripheral ทำงานและไม่ค้างใน reset ส่วนการอ่าน `SYS->STATUS` บิต 5 ยังรอทดสอบผ่าน console
 
@@ -94,8 +95,8 @@ SYS slot 1, UART_A slot 2 และตัวอย่าง error ขาชน�
 - ใช้ UART สองช่องคุยกันผ่านสายจัมเปอร์ (`socs/uart3.toml`)
 
 ## วิพากษ์และแก้ไข
-- สลับ RTL ที่ Claude สร้างกับทีมข้าง ๆ หา bug ด้วย checklist §11.5 อย่างน้อย 1 จุด หรือพิสูจน์ว่าไม่มี
+- สลับ RTL ที่ผู้ช่วย AI สร้างกับทีมข้าง ๆ หา bug ด้วย checklist §11.5 อย่างน้อย 1 จุด หรือพิสูจน์ว่าไม่มี
 
 ## สะท้อนคิด
 1. ถ้าไฟกะพริบเร็ว (self-test ล้ม) ไล่หาสาเหตุตามลำดับ debug ladder §11.6 อย่างไร
-2. ส่วนไหนของบล็อกที่ทีมต้องคิดเอง และส่วนไหนที่ยกให้ Claude ได้อย่างปลอดภัย
+2. ส่วนไหนของบล็อกที่ทีมต้องคิดเอง และส่วนไหนที่ยกให้ผู้ช่วย AI ได้อย่างปลอดภัย

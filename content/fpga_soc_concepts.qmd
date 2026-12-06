@@ -110,4 +110,4 @@ IO_PORT "led" IO_TYPE=LVCMOS33 DRIVE=8;
 
 สำหรับ SoC ทั้งชุด `pattern_i2c` รายงาน Gowin ใช้ **1,747 จาก 4,608 LUT** และ **10 จาก 10 BSRAM** (SRAM 8 + vector engine 2) ตัวอย่างนี้แสดงว่าหน่วยความจำอาจเต็มแม้ยังมี LUT เหลือ ดูผล build ใน [Generic SoC evaluation](https://github.com/vsupacha/soc-bootcamp/blob/main/components/GENERIC_SOC.md)
 
-ลองไล่เส้นทาง clock → ตัวนับ → LED ใน [P01: logic blink](s1_dev_tools.qmd) แล้วอ่าน [การออกแบบ SoC](soc_design.qmd) เพื่อดูว่า CPU และ firmware ควบคุมวงจรบนบอร์ดได้อย่างไร
+ลองไล่เส้นทาง clock → ตัวนับ → LED ใน [P01: logic blink](p01_dev_tools.qmd) แล้วอ่าน [การออกแบบ SoC](soc_design.qmd) เพื่อดูว่า CPU และ firmware ควบคุมวงจรบนบอร์ดได้อย่างไร

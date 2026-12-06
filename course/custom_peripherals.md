@@ -11,7 +11,7 @@
 By the end, a participant can:
 1. Explain how a CPU reaches FPGA logic: **bus → address decoder → registers → logic**.
 2. Write a **register map** (the spec) for a custom peripheral, with every tunable parameter as a register field.
-3. Read and check a bus wrapper (APB slave) that Claude generates from that register map.
+3. Read and check a bus wrapper (APB slave) that the AI assistant generates from that register map.
 4. Write a layered **C driver**: register header, then low-level functions, then the application.
 5. Verify in order: **bus-level simulation → firmware on hardware → measurement**.
 6. Explain why the same register map and driver work with a **soft core** (for example PicoRV32) after changing only the bus wrapper and base address.
@@ -48,8 +48,8 @@ Three layers, each with one job:
 | Layer | Job | Who writes it |
 |---|---|---|
 | **Core logic** (`i2c_tester.v`) | Does the work. Has plain input and output ports and knows nothing about buses. | Already exists (fabric labs) |
-| **Bus wrapper** (`i2ct_apb.v`) | Turns bus reads and writes into register values on the core's ports | Claude, from the register map |
-| **C driver** (`i2ct.h`, `i2ct.c`) | Turns "measure tVD" into register writes and reads | Claude, from the register map. Participants check it. |
+| **Bus wrapper** (`i2ct_apb.v`) | Turns bus reads and writes into register values on the core's ports | the AI assistant, from the register map |
+| **C driver** (`i2ct.h`, `i2ct.c`) | Turns "measure tVD" into register writes and reads | the AI assistant, from the register map. Participants check it. |
 
 The **register map is the contract** between the three layers. Participants write it; everything else can be generated from it.
 
@@ -339,11 +339,11 @@ Step 2 is the one most often skipped, and it's the one that catches swapped offs
 | P5 | **I2C tester on a real ADS1115** | Same | tVD and setup measured against the datasheet |
 | P6 | Interrupts | IRQ_EN, USER_INT_0 | Replaces polling with an interrupt service routine; compares CPU load |
 
-Every lab keeps the same three files: **register map (participant) → wrapper + header + driver (Claude) → checklist review + test (participant)**.
+Every lab keeps the same three files: **register map (participant) → wrapper + header + driver (the AI assistant) → checklist review + test (participant)**.
 
 ---
 
-## 10. Working with Claude: prompt template
+## 10. Working with the AI assistant: prompt template
 
 > Here is the register map for peripheral `<NAME>` on APB2 slot `<n>` of the Gowin EMPU (GW1NSR-4C). Ports: `master_psel<n>`, `master_penable`, `master_pwrite`, `master_paddr[7:0]`, `master_pwdata[31:0]`, `master_prdata<n>`, `master_pready<n>`, `master_pslverr<n>`.
 > `<register table>`

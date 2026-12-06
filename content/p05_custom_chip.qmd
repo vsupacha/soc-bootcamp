@@ -2,6 +2,7 @@
 title: "P05 · Vector engine"
 subtitle: "พิสูจน์เครื่องทดสอบ I²C ด้วย vector engine และ ADS1115 golden model"
 toc-depth: 3
+aliases: ["s5_custom_chip.html"]
 ---
 
 ::: {.project-card}
@@ -11,7 +12,7 @@ toc-depth: 3
 **สถานะ:** vector engine ผ่าน simulation กับ golden model และเคย build `socs/pattern_i2c.toml` ถึง bitstream ส่วนการทดสอบ vector engine กับ ADS1115 จริงบนบอร์ดยังรอ
 :::
 
-ทำ [ใบงาน P05](s5_worksheet.qmd) เพื่อเก็บผล A–D และใช้เป็นหลักฐานก่อนต่อกับชิปจริง
+ทำ [ใบงาน P05](p05_worksheet.qmd) เพื่อเก็บผล A–D และใช้เป็นหลักฐานก่อนต่อกับชิปจริง
 
 ## คำถามขับเคลื่อน
 
@@ -47,9 +48,9 @@ flowchart LR
 | **C · จงใจให้ผิด** | พลิกค่าคาดบน SDA หนึ่งบิต โดยเก็บ model เดิม | `fails=1`, `first_fail_step=125`, `caught` |
 | **D · กวาด timing** | เปลี่ยนความหน่วง `tVD` ของ model และตรวจ SDA ที่ phase 0–15 | phase แรกที่ผ่านเลื่อนไปจาก **0 → 2 → 5 → 7** แล้วไม่มี phase ผ่านที่ 160 cycles |
 
-ผลสุดท้าย `Result: 0 error(s)` หมายถึง testbench ตรวจผลได้ตามที่กำหนด รวมถึงการจับ mismatch ใน A และ C กรณี D ให้ทีมอ่านว่าขอบเขตการรับเลื่อนไปอย่างไรเมื่อความหน่วงเพิ่ม ดูตารางทุก phase ใน [ใบงาน P05](s5_worksheet.qmd)
+ผลสุดท้าย `Result: 0 error(s)` หมายถึง testbench ตรวจผลได้ตามที่กำหนด รวมถึงการจับ mismatch ใน A และ C กรณี D ให้ทีมอ่านว่าขอบเขตการรับเลื่อนไปอย่างไรเมื่อความหน่วงเพิ่ม ดูตารางทุก phase ใน [ใบงาน P05](p05_worksheet.qmd)
 
-## งานร่วมกับ Claude (skills.md §12–13)
+## งานร่วมกับผู้ช่วย AI (skills.md §12–13)
 
 ```text
 อ่าน skills.md §12–13, components/07_pattern/README.md และ tb_pattern.v
@@ -71,27 +72,27 @@ flowchart LR
 
 ### P05.1 รัน testbench และตรวจ loopback A
 
-พบ mismatch ที่ step 2 ตามที่ตั้งใจ และ `Result: 0 error(s)` [เปิดใบงาน P05.1](s5_worksheet.qmd#s5-1)
+พบ mismatch ที่ step 2 ตามที่ตั้งใจ และ `Result: 0 error(s)` [เปิดใบงาน P05.1](p05_worksheet.qmd#s5-1)
 
 ### P05.2 ตรวจอ่านปกติ B
 
-`0x8583`, `PASS` และระดับ SCL/SDA ที่จับได้ [เปิดใบงาน P05.2](s5_worksheet.qmd#s5-2)
+`0x8583`, `PASS` และระดับ SCL/SDA ที่จับได้ [เปิดใบงาน P05.2](p05_worksheet.qmd#s5-2)
 
 ### P05.3 ตรวจค่าคาดผิด C
 
-`caught` ที่ step 125 [เปิดใบงาน P05.3](s5_worksheet.qmd#s5-3)
+`caught` ที่ step 125 [เปิดใบงาน P05.3](p05_worksheet.qmd#s5-3)
 
 ### P05.4 อ่านตารางกวาด timing D
 
-phase แรกที่ผ่าน 0, 2, 5, 7 และไม่มีจุดผ่านที่ 160 cycles [เปิดใบงาน P05.4](s5_worksheet.qmd#s5-4)
+phase แรกที่ผ่าน 0, 2, 5, 7 และไม่มีจุดผ่านที่ 160 cycles [เปิดใบงาน P05.4](p05_worksheet.qmd#s5-4)
 
-### P05.5 ตรวจงบ BSRAM สอง manifest
+### P05.5 คำนวณความจุและตรวจงบ BSRAM
 
-`10/10` และ `BSRAM 12 > device 10` [เปิดใบงาน P05.5](s5_worksheet.qmd#s5-5)
+คำนวณความกว้าง × ความลึกของ stimulus และ capture แล้วเทียบจำนวนก้อนที่ใช้กับผล `10/10` และ `BSRAM 12 > device 10` [เปิดใบงาน P05.5](p05_worksheet.qmd#s5-5)
 
 ### P05.6 สรุปผลสำหรับ demo
 
-ตารางคาดเทียบจริงพร้อมข้อสรุปจากหลักฐาน [เปิดใบงาน P05.6](s5_worksheet.qmd#s5-6)
+ตารางคาดเทียบจริงพร้อมข้อสรุปจากหลักฐาน [เปิดใบงาน P05.6](p05_worksheet.qmd#s5-6)
 
 ## ต่อยอดบนบอร์ด {#s5-hardware-extension}
 

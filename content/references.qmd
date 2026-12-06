@@ -6,7 +6,7 @@ title: "แหล่งอ้างอิงและไฟล์ใน repo"
 
 | ไฟล์ | เนื้อหา |
 |---|---|
-| `skills.md` | คู่มือติดตั้งและใช้งานทั้งหมด (ใช้เป็น skill ของ Claude ได้) |
+| `skills.md` | คู่มือติดตั้งและใช้งานทั้งหมด (ใช้เป็น skill ของผู้ช่วย AI ได้) |
 | `components/` | ส่วนประกอบ generic: register map, RTL, ไดรเวอร์, self-test |
 | `components/GENERIC_SOC.md` | ผลประเมินการสร้าง MCU จากส่วนประกอบ (ตัวเลข LUT/FF/Fmax) |
 | `tools/socgen.py`, `socs/` | ตัวสร้าง SoC และ manifest ตัวอย่าง (`hello_uart` P03, `uart3`/`i2c2_uart` P04, `pattern_i2c` P05) |

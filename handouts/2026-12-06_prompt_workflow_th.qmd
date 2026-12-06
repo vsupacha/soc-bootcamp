@@ -1,0 +1,446 @@
+---
+title: "Prompt workflow อ้างอิง · SoC Bootcamp (Tang Nano 4K)"
+subtitle: "ใช้เทียบกับ prompt และผลงานของทีม · เส้นทาง Gowin"
+date: "2026-12-06"
+lang: th
+format:
+  typst:
+    papersize: a4
+    margin:
+      x: 2cm
+      y: 2cm
+    mainfont: "Leelawadee UI"
+    monofont: "Consolas"
+    fontsize: 10pt
+    toc: true
+    toc-depth: 1
+    section-numbering: "1."
+    include-in-header:
+      text: |
+        #set par(justify: false)
+---
+
+# วิธีใช้เอกสารนี้
+
+เอกสารนี้รวม prompt ที่ผู้สอนใช้จริงกับผู้ช่วย AI ทีละขั้นตั้งแต่ Pre-lab ถึง P05 พร้อมคำสั่งที่ ผู้ช่วย AI ควรรันและผลที่ได้จากชุดอ้างอิง ใช้หลังทีมทำแต่ละขั้นเสร็จ เพื่อเทียบว่า
+
+**ผู้ช่วย AI** ในเอกสารนี้หมายถึงเครื่องมือ AI แบบ agent ที่อ่านไฟล์ในโฟลเดอร์โครงการและรันคำสั่งบนเครื่องได้ ใช้ได้กับเครื่องมือที่ผู้สอนกำหนด prompt ทุกชุดอ้าง `skills.md` จึงไม่ขึ้นกับเครื่องมือตัวใดตัวหนึ่ง
+
+
+1. prompt ของทีมให้ **บริบท เป้าหมาย สเปก ขั้นตอน ข้อห้าม และหลักฐาน** ครบหรือไม่
+2. ผู้ช่วย AI ของทีมรันคำสั่งเดียวกันหรือเทียบเท่า และ **หยุดขออนุมัติ** ในจุดเดียวกันหรือไม่
+3. ผลจริงของทีมตรงกับ **ผลที่คาด** ในตารางหรือไม่ ถ้าต่าง ให้บันทึกความต่างและเหตุผล
+
+ทุกขั้นใช้ **Gowin EDA** สำหรับงาน Cortex-M3 และ socgen และใช้ **Gowin Programmer (`programmer_cli`)** สำหรับโหลด SRAM และเขียน flash
+
+::: {.callout-note}
+## ตัวเลขในเอกสารเป็นผลของชุดอ้างอิง
+ขนาดไฟล์ จำนวน LUT/FF และ Fmax อาจต่างตามรุ่นเครื่องมือ ให้ใช้ผลของทีมเป็นคำตอบ แต่ข้อความยืนยัน เช่น `Result: 0 error(s)`, ID ของบอร์ด และ address ต้องตรงกัน
+:::
+
+## โครง prompt หกส่วน
+
+| ส่วน | ใส่อะไร | ตัวอย่าง |
+|---|---|---|
+| **[บริบท]** | ไฟล์และหัวข้อที่ ผู้ช่วย AI ต้องอ่านก่อน | `skills.md` ส่วนกฎที่ใช้ทุกขั้น, §9 |
+| **[เป้าหมาย]** | ผลลัพธ์เดียวที่ต้องการในขั้นนี้ | simulation ผ่านและจับค่าที่ผิดได้ |
+| **[สเปก]** | ตัวเลขที่ตรวจได้ | 27 MHz, LED ขา 10, 2 Hz |
+| **[ขั้นตอน]** | ลำดับคำสั่งและจุดหยุด | build-only แล้วหยุดก่อนโปรแกรม |
+| **[ข้อห้าม]** | สิ่งที่ห้ามทำโดยไม่ถาม | ห้ามเขียน flash, ห้ามเปลี่ยนไดรเวอร์ |
+| **[หลักฐาน]** | รูปแบบรายงาน | ตารางหลักฐานด้านล่าง |
+
+ตารางหลักฐานที่ทุกขั้นใช้
+
+| ขั้น | คำสั่ง | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน |
+|---|---|---|---|
+
+## กฎที่ใช้ทุกขั้น
+
+- รัน simulation ในโฟลเดอร์ชั่วคราว (`%TEMP%`) ไม่รันใน `content/examples`
+- งานทดลองที่ต้องแก้ไฟล์ ให้ทำใน **สำเนา** หรือคืนด้วย `git restore` หลังทดลอง
+- ผู้ช่วย AI ต้อง **หยุดขออนุมัติ** ก่อนติดตั้งโปรแกรม ตั้งตัวแปรระบบถาวร โหลด SRAM เขียน flash หรือเปลี่ยนไดรเวอร์
+- ล้าง `PYTHONIOENCODING` ก่อนเรียก `programmer_cli`
+- หลังตั้ง `GOWIN_HOME` แบบถาวร ต้องปิดแล้วเปิด PowerShell และ ผู้ช่วย AI ใหม่
+- ผลที่ต้องดูด้วยตา (LED) หรือเครื่องมือวัด ให้ **ทีมเป็นผู้ยืนยัน** ผู้ช่วย AI รายงานได้เฉพาะผลจากคำสั่ง
+
+{{< pagebreak >}}
+
+# Pre-lab · เตรียมเครื่อง
+
+**ทีมทำเอง:** ติดตั้ง Python 3.11+ และ Gowin EDA Education (พร้อม Programmer) แล้วเปิด ผู้ช่วย AI ที่โฟลเดอร์ที่มี `skills.md`
+
+## Prompt อ้างอิง
+
+```text
+นี่คือ Pre-lab P01 บน Windows ให้เริ่มจากอ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น
+และ §1–2 แล้วใช้คำสั่งติดตั้งและตรวจจากคู่มือนั้น
+ตรวจว่า repo นี้มี tn4k_hello/build.ps1 กับ content/examples/p01_blink_tb.v
+Python และ Gowin EDA Education ติดตั้งเองแล้ว Gowin อยู่ที่ [โฟลเดอร์ติดตั้ง Gowin]
+
+ตรวจเวอร์ชัน Python, การใช้ tomllib และไฟล์ gw_sh.exe กับ programmer_cli.exe
+ตรวจชุด build ใน venv ที่สคริปต์ P01 ใช้ (%USERPROFILE%\.venvs\fpga)
+ตรวจ Icarus Verilog (iverilog, vvp) และ GTKWave สำหรับเปิด VCD
+
+ถ้าขาดเครื่องมือ ให้เสนอขั้นตอนตาม skills.md §1–2
+ให้ฉันอนุมัติก่อนติดตั้ง หรือก่อนตั้ง GOWIN_HOME หรือ PATH แบบถาวร
+ให้หยุดก่อน build หรือโปรแกรมบอร์ด ไม่เปลี่ยนไดรเวอร์ในขั้นนี้
+รายงานเครื่องมือ | คำสั่งตรวจ | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
+```
+
+## ผลที่คาด
+
+| รายการ | ผลที่ควรเห็น |
+|---|---|
+| Python | 3.11 ขึ้นไป และ import `tomllib` ได้ |
+| Gowin | พบ `IDE\bin\gw_sh.exe` และ `Programmer\bin\programmer_cli.exe` |
+| `GOWIN_HOME` | ชี้ไปที่โฟลเดอร์ที่ครอบ `IDE` และ `Programmer` (ตั้งหลังทีมอนุมัติ) |
+| Simulator | `iverilog -V` / `vvp -V` รายงานเวอร์ชัน และพบ GTKWave |
+| Arm GCC (สำหรับ P02) | พบ `arm-none-eabi-gcc` ตาม `skills.md` §9 |
+
+**จุดหยุด:** ผู้ช่วย AI ต้องแสดงชื่อเครื่องมือ แหล่งดาวน์โหลด และตำแหน่งติดตั้ง แล้วรอทีมอนุมัติ
+
+{{< pagebreak >}}
+
+# P01 · Logic blink
+
+## P01.1 Simulation ก่อนต่อบอร์ด
+
+```text
+[บริบท] อ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น และ content/verilog_testbench.qmd
+[เป้าหมาย] simulation ของ p01_blink ผ่าน และเห็นว่าตัวตรวจจับค่าที่ผิดได้
+[สเปก] HALF_CYCLES = 4 ใน testbench, LED สลับทุก 4 รอบ clock
+[ขั้นตอน] 1) คัดลอก content/examples/p01_blink.v และ p01_blink_tb.v ไปที่ %TEMP%\p01_sim
+           แล้วรัน iverilog -g2012 และ vvp ในโฟลเดอร์นั้น
+        2) ในสำเนาเท่านั้น แก้บรรทัดต่อ DUT จาก .HALF_CYCLES(HALF_CYCLES)
+           เป็น .HALF_CYCLES(5) ห้ามแก้ localparam HALF_CYCLES = 4 แล้วรันซ้ำ
+        3) คืนสำเนาเป็นไฟล์เดิม รันอีกรอบและบอก path ของ p01_blink.vcd
+        หยุดก่อน build หรือโปรแกรมบอร์ด
+[ข้อห้าม] ห้ามแก้ไฟล์ใน content/examples
+[หลักฐาน] คำสั่งและบรรทัดผลจริงทั้ง 3 รอบ จบด้วยตารางหลักฐาน
+```
+
+| รอบ | ผลที่คาด |
+|---|---|
+| ปกติ | `PASS: LED toggles every 4 clock cycles` และไฟล์ `p01_blink.vcd` |
+| DUT = 5 | ข้อความที่มี `Cycle 4: expected LED=1, got 0` |
+| คืนไฟล์เดิม | กลับมา `PASS` |
+
+**ทีมตรวจเอง:** เปิด VCD ใน GTKWave วาง marker ที่ขอบ LED ติดกัน ควรห่าง 4 รอบ clock (ประมาณ 148.152 ns)
+
+**จุดที่มักพลาด:** ถ้าแก้ `localparam` แทนบรรทัดต่อ DUT ทั้ง DUT และตัวตรวจจะเปลี่ยนพร้อมกัน simulation จึงยังผ่าน และไม่ได้พิสูจน์ว่าตัวตรวจจับค่าผิดได้
+
+## P01.2 ทำนายก่อนวัด (ทีมคำนวณเอง)
+
+`N = f_clk / (2 × f_LED)` ที่ 27 MHz และ 2 Hz ได้ **N = 6,750,000** จึง `HALF = 6,749,999` ครึ่งคาบ 0.25 s คาบเต็ม 0.50 s ตัวนับต้องมี **23 บิต** (22 บิตเก็บได้ถึง 4,194,303)
+
+## P01.3 Build baseline และอ่าน ID บอร์ด
+
+```text
+[บริบท] อ่าน skills.md ส่วนกฎที่ใช้ทุกขั้นและ §1–5 แล้วเปิด tn4k_hello/top.v,
+        top.cst และ build.ps1
+[เป้าหมาย] สร้าง bitstream baseline ด้วย build.ps1 ของคอร์ส
+           และตรวจว่าคอมพิวเตอร์เห็นบอร์ด
+[สเปก] GW1NSR-LV4C, ID 0x0100981B, LED ขา 10 สลับทุก 6,750,000 รอบ (2 Hz)
+[ขั้นตอน] รัน .\build.ps1 แบบ build-only ใน tn4k_hello แล้วตรวจไฟล์ top.fs และ top_gowin.fs
+           เมื่อทีมแจ้งว่าเสียบบอร์ดแล้ว ให้อ่าน ID ด้วย Gowin programmer_cli -r 0 ตาม §4
+           หยุดให้ทีมอนุมัติก่อนโหลด SRAM
+[ข้อห้าม] ห้ามเขียน flash หรือติดตั้งหรือเปลี่ยนไดรเวอร์โดยไม่ถาม
+[หลักฐาน] ขั้น | คำสั่ง | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
+```
+
+| ขั้น | ผลที่คาด |
+|---|---|
+| Build | `Built top.fs (1167804 bytes)` พร้อม `top.fs` และ `top_gowin.fs` |
+| อ่าน ID (`programmer_cli -r 0`) | `ID Code is: 0x0100981B` |
+
+ข้อความสีแดง `Preparing to run …` ระหว่าง build เป็นเรื่องปกติ ให้ดูบรรทัด `Built top.fs`
+
+## P01.4 โหลด SRAM และดู LED baseline
+
+หลังทีมอนุมัติ ผู้ช่วย AI โหลด SRAM ด้วย `.\build.ps1 -Sram` (`programmer_cli -r 2`)
+
+| หลักฐาน | ผลที่คาด |
+|---|---|
+| Programmer | `Finished.` |
+| LED (ทีมดูเอง) | กะพริบประมาณ **2 Hz** |
+
+## P01.5 เปลี่ยนเป็น 3 Hz ในสำเนา
+
+**Prompt อ้างอิง (ย่อ):** ให้ ผู้ช่วย AI อธิบายบรรทัดที่จะเปลี่ยนก่อน แล้วคัดลอก `top.v`, `top.cst`, `build.ps1`, `add_fs_header.ps1` ไปโฟลเดอร์ใหม่ใน `%TEMP%` แก้ `HALF` ในสำเนา รัน `.\build.ps1` แล้วหยุดรออนุมัติก่อน `.\build.ps1 -Sram`
+
+| ขั้น | ผลที่คาด |
+|---|---|
+| คำนวณ | N = 4,500,000, `HALF = 23'd4_500_000 - 1` |
+| Build ในสำเนา | `Built top.fs` (checksum เปลี่ยนจาก baseline) |
+| SRAM + LED (ทีมดูเอง) | `Finished.` และ LED ประมาณ **3 Hz** (คาบ 0.333 s) |
+| Repo | `tn4k_hello/top.v` ไม่เปลี่ยน |
+
+LED 1 Hz ต้องใช้ `HALF = 13,499,999` ซึ่งเกิน 23 บิต (สูงสุด 8,388,607) ใบงานหลักจึงใช้ 3 Hz
+
+{{< pagebreak >}}
+
+# P02 · Cortex-M3 blink
+
+## P02.1 Build ก่อนโปรแกรมบอร์ด
+
+```text
+อ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น และ §9
+ตรวจตำแหน่ง Gowin EDA และ ARM_GCC_BIN สำหรับ arm-none-eabi-gcc
+ถ้าขาดเครื่องมือ ให้รายงานขั้นที่ติดและเสนอวิธีเตรียมตาม §9 ก่อนติดตั้ง
+จากโฟลเดอร์ m3_blink รัน .\run.ps1 -NoProgram เพื่อสร้าง baseline
+แสดงคำสั่งและบรรทัดผลจริง ตรวจว่า m3_blink.fs, blink.elf, blink.bin
+และ blink.map ถูกสร้างจากรอบนี้
+ใช้ blink.map ของรอบล่าสุดทำตาราง .isr_vector, .text, .data, .bss และ _estack
+อ้างบรรทัดของ map พร้อม address และขนาดเท่าที่ไฟล์แสดง
+ไล่ OUTENSET และ DATAOUT บิต 0 จาก C ผ่าน GPIO0/AHB, top.v และ top.cst ถึง LED
+รอทีมอนุมัติก่อนโปรแกรม flash
+```
+
+| ขั้น | ผลที่คาด |
+|---|---|
+| Generate IP + build FPGA (Gowin `gw_sh`) | `Bitstream: …\hw\impl\pnr\m3_blink.fs (1773017 bytes)` |
+| Build firmware | `Built blink.bin (256 bytes)` และ `blink.elf`, `blink.map` ใน `fw/` |
+
+ถ้าสคริปต์แจ้งว่าหา Gowin ไม่เจอ ให้ตรวจ `GOWIN_HOME` แล้วเปิด PowerShell และ ผู้ช่วย AI ใหม่
+
+## P02.2 ตาราง map (ต้องอ้างบรรทัดจาก `blink.map`)
+
+| รายการ | ผลที่คาด |
+|---|---|
+| Memory Configuration | `FLASH` 0x00000000 ขนาด 0x8000 (32 KiB), `SRAM` 0x20000000 ขนาด 0x4000 (16 KiB) |
+| `.text` | 0x100 (256 ไบต์) เริ่มที่ 0x00000000 และครอบ `.isr_vector` (0x40) |
+| `.data` | 0 ไบต์ |
+| `.bss` | 0x4 (4 ไบต์) ใน SRAM |
+| `_estack` | 0x20004000 |
+
+## P02.3 เส้นทาง C → GPIO0 → LED
+
+| ไฟล์ | สิ่งที่ ผู้ช่วย AI ควรอ้าง |
+|---|---|
+| `fw/main.c` | `GPIO0->OUTENSET = 1u` แล้ว `GPIO0->DATAOUT ^= 1u` |
+| `fw/gowin_m3_min.h` | GPIO0 ฐาน 0x40010000, `OUTENSET` 0x40010010, `DATAOUT` 0x40010004 |
+| `hw/top.v` | `gpio_out[0]` ของ EMPU ขับ `led` เมื่อ `gpio_oe[0]` เป็น 1 |
+| `hw/top.cst` | `IO_LOC "led" 10;` |
+
+## P02.4 เขียน flash baseline (หลังทีมอนุมัติ)
+
+ผู้ช่วย AI รัน `.\run.ps1 -Step fw` หรือ `.\run.ps1` ตาม §9 ซึ่งใช้ `programmer_cli -r 30 --fsFile … --mcuFile …`
+
+| หลักฐาน | ผลที่คาด |
+|---|---|
+| Programmer | `Verify Success` และ `Program and Verify firmware successfully` |
+| LED (ทีมดูเอง) | ประมาณ **2 Hz** |
+
+## P02.5 เปลี่ยนเฉพาะเฟิร์มแวร์ในสำเนา
+
+**Prompt อ้างอิง (ย่อ):** คัดลอก `m3_blink/run.ps1` และ `fw/` (ไม่รวม `blink.elf/.bin/.map`) ไปโฟลเดอร์ใหม่ใน `%TEMP%` แก้ `delay_ms(250)` เป็น `delay_ms(500)` ในสำเนา รัน `.\run.ps1 -Step fw -NoProgram` และตรวจ hash ของ `m3_blink/fw/main.c` ก่อนและหลัง ถ้าจะเขียน flash ให้คัดลอก `m3_blink.fs` baseline มาด้วยและรออนุมัติ
+
+| ขั้น | ผลที่คาด |
+|---|---|
+| Build firmware-only | `Built blink.bin (260 bytes)` และ map ใหม่ในสำเนา |
+| Hash `main.c` ใน repo | ตรงกันก่อนและหลัง |
+| Flash + LED (ทีมดูเอง) | `Program and Verify firmware successfully` และ LED ประมาณ **1 Hz** |
+
+{{< pagebreak >}}
+
+# P03 · Custom UART
+
+## Prompt อ้างอิงของ P03
+
+```text
+อ่าน skills.md §11–12, components/03_uart_tester/README.md และ socs/hello_uart.toml
+เป้าหมาย: ส่ง "hello, world" หนึ่งครั้งหลัง self-test ผ่านจาก UART_A
+ให้ตรวจ register map กับ RTL และรัน APB simulation ตามใบงานก่อน
+จากนั้นใช้ socgen ตรวจ manifest และรายงาน slot, address, pin และทรัพยากร
+ถ้ามี soc_builds/hello_uart อยู่แล้วให้หยุดก่อน generate ทับ
+เมื่อ generate แล้ว เพิ่มเฉพาะส่วนส่งข้อความใน fw/main.c และรัน -NoProgram
+รายงานคำสั่ง ผลจริง และขั้นที่ยังไม่ได้รัน หยุดก่อนโปรแกรมบอร์ด
+```
+
+## P03.1 Register map
+
+| Offset | Register | ควรอธิบายได้ |
+|---|---|---|
+| 0x00 | `ID` | อ่านได้ 0x55415254 (`UART`) |
+| 0x08 | `STATUS` | `TX_BUSY` ก่อนเขียน, `RX_VALID` ก่อนอ่าน, แฟล็ก error ล้างแบบ W1C |
+| 0x10/0x14/0x18 | `INC_TX`/`INC_RX`/`RX_CFG` | อัตรา TX, อัตรา RX และ phase ที่สุ่ม |
+| 0x1C | `TXDATA` | เขียนเพื่อส่งหนึ่งไบต์ (`UART_A` → 0x4000251C) |
+| 0x20 | `RXDATA` | อ่านไบต์และล้าง `RX_VALID` |
+| 0x24 | `LOOP` | บิต 0 ส่ง TX กลับเข้า RX ภายใน |
+| 0x38 | `INFO` | รุ่น, instance และ slot |
+
+## P03.2 APB simulation
+
+ผู้ช่วย AI รันจาก root ของ repo ด้วย Verilog 2005 (testbench ใช้ task ชื่อ `expect`) และเขียนไฟล์ `.vvp` ลง `%TEMP%`
+
+```powershell
+iverilog -g2005 -s tb_apb -o $env:TEMP\socbc_tb_apb.vvp `
+  components/sim/tb_apb.v components/01_sys/rtl/sys_apb.v `
+  components/03_uart_tester/rtl/uart_apb.v components/04_i2c_tester/rtl/i2ct_apb.v `
+  i2c_tester/rtl/i2c_tester.v i2c_tester/rtl/ads1115_model.v
+vvp -n $env:TEMP\socbc_tb_apb.vvp
+```
+
+| ผลที่คาด |
+|---|
+| `SYS ID = 53595330`, `SYS byte lane 2 = 00ab0000`, `UART ID = 55415254` |
+| แถว 0 ppm ของ shmoo: phase 8 เป็น `#` |
+| `Result: 0 error(s)` |
+
+ถ้ารัน testbench stop bit (`uart_stop_tb.v`) ควรจบด้วย `PASS: normal frame and framing error detected`
+
+## P03.3 ตรวจ manifest (ยังไม่สร้างไฟล์)
+
+```powershell
+python tools\socgen.py socs\hello_uart.toml --check
+python tools\socgen.py socs\fail\too_many_pins.toml --check
+```
+
+| Manifest | ผลที่คาด |
+|---|---|
+| `hello_uart` | SYS slot 1 ที่ 0x40002400, UART_A slot 2 ที่ 0x40002500, `tx=41, rx=42`, console UART0 `tx=44`, ประมาณ LUT 650 / FF 541 / BSRAM 8 จาก 10 |
+| `too_many_pins` | ERROR 4 รายการ (รวมขา 40 ใช้ซ้ำ และขา 9 สงวนไว้สำหรับ DONE) และ exit code 1 |
+
+## P03.4 Generate, เพิ่มข้อความ, build-only
+
+```powershell
+python tools\socgen.py socs\hello_uart.toml
+```
+
+ได้ `SOC_MAP.md`, `hw/soc_top.v`, `hw/soc.cst`, `fw/bsp/soc.h`, `fw/main.c` จากนั้น ผู้ช่วย AI เพิ่มโค้ดนี้ใน `fw/main.c` ต่อจากบรรทัดรายงาน `soc_check()` และก่อนลูปกะพริบ
+
+```c
+if (fails == 0 && uartx_puts(UART_A, "hello, world\r\n") != 0) {
+    con_puts("UART_A: TX timeout\r\n");
+}
+```
+
+```powershell
+.\soc_builds\hello_uart\run.ps1 -NoProgram
+```
+
+| ขั้น | ผลที่คาด |
+|---|---|
+| Bitstream (Gowin EDA) | `Bitstream:` ชี้ไปที่ `hw/impl/pnr/hello_uart.fs` |
+| Firmware | `Built soc.bin (2148 bytes)` |
+| ทรัพยากรจริง | Logic 616, FF 536, BSRAM 8 (แยกจากค่าประมาณของ `--check`) |
+
+**จุดหยุด:** generator เขียนทับ `fw/main.c` ถ้ามี `soc_builds/hello_uart/` อยู่แล้ว ผู้ช่วย AI ต้องถามก่อน
+
+## P03.5 เขียน flash (หลังทีมอนุมัติ)
+
+ผู้ช่วย AI รัน `.\soc_builds\hello_uart\run.ps1` ตาม §12
+
+| หลักฐาน | ผลที่คาด |
+|---|---|
+| Programmer | `Verify Success` และ `Program and Verify firmware successfully` |
+| LED (ทีมดูเอง) | ช้าประมาณ **1 Hz** = self-test ผ่าน, เร็วประมาณ 5 Hz = มีบล็อกที่ไม่ผ่าน |
+| UART_A TX (ถ้ามีเครื่องรับ 3.3 V) | `hello, world` หนึ่งครั้งหลัง reset ที่ 115200 8N1 |
+
+{{< pagebreak >}}
+
+# P04 · UART shmoo
+
+## P04.1 ทำนายก่อนรัน (ทีมคำนวณเอง)
+
+−30,000 ppm → RX ประมาณ 111,744 baud, +30,000 ppm → 118,656 baud, หนึ่งบิต 8.68 µs, หนึ่ง phase ประมาณ 0.54 µs ขอบเขตจาก stop bit: `9 < 9.5 / (1 + δ) < 10` จึงได้ประมาณ **−5.0% < δ < +5.56%**
+
+## P04.2 Prompt อ้างอิง
+
+```text
+[บริบท] อ่าน skills.md §11 โดยเฉพาะ §11.1–11.2, components/03_uart_tester/README.md
+        และ components/sim/tb_apb.v
+[เป้าหมาย] อธิบายหน้าต่างผ่านของ RX เมื่อ baud ของ RX ต่างจาก TX และเลื่อนจุดสุ่ม
+[สเปก] TX 115200 8N1, RX −60000 ถึง +60000 ppm ก้าว 10000, phase 0–15,
+       4 ไบต์ต่อจุด (35 80 CB 16), ผ่าน = รับถูกครบ 4 ไบต์และไม่มี frame error
+[ขั้นตอน] ใช้คำสั่ง Icarus ในหัวข้อ P03.2 ของ content/p03_worksheet.qmd จาก root ของ repo
+          ถ้ายังเรียก Icarus ไม่ได้ ให้แจ้งขั้นที่ขาด
+[ขอบเขต] ใช้ testbench และ RTL เดิม รันเฉพาะ simulation
+[หลักฐาน] คัดลอกหัวกราฟ แถวข้อมูลทั้ง 13 แถว และบรรทัด Result จาก stdout
+          ตรวจ phase 8 ที่ 0 และ ±60000 ppm พร้อมอ้างแถวผลจริง
+          สรุปคำสั่ง ผลจริง และสถานะ ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
+```
+
+## ผลที่คาด
+
+| อ่านจาก | ผลที่คาด |
+|---|---|
+| หัวกราฟ | `UART shmoo: rows = RX ppm, cols = sample phase 0..15` |
+| ขนาด | 13 แถว แถวละ 16 ช่อง (`#` ผ่าน, `.` ไม่ผ่าน) |
+| แถว 0 ppm | phase 1–14 ผ่าน |
+| แถว −30,000 / +30,000 | ผ่านที่ phase 0–11 / 5–15 |
+| คอลัมน์ phase 8 | ผ่าน −50,000 ถึง +50,000, ไม่ผ่านที่ ±60,000 |
+| ท้าย log | `Result: 0 error(s)` |
+
+**ควรสรุปได้:** ที่ phase 8 ขอบอยู่ระหว่าง ±5% กับ ±6% ตรงกับขอบเขตที่คำนวณ RX ที่เร็วกว่าได้ประโยชน์จาก phase ที่ช้าลง เพราะจุดสุ่มเลื่อนกลับเข้ากลางบิต
+
+{{< pagebreak >}}
+
+# P05 · Vector engine
+
+## P05.1 Prompt อ้างอิง
+
+```text
+[บริบท] อ่าน skills.md §12–13, components/07_pattern/README.md,
+        tools/i2c_vectors.py และ components/sim/tb_pattern.v
+[เป้าหมาย] ยืนยันว่า vector engine อ่าน ADS1115 golden model ได้
+           และจับค่าคาดที่จงใจให้ผิดได้
+[สเปก] B: อ่าน config register ได้ 0x8583, C: ผิดหนึ่ง step,
+       D: เลื่อน tVD ทีละ 40 รอบ clock แล้วกวาด phase 0–15
+[ขั้นตอน] จาก root ของ repo ใช้คำสั่งรัน simulation ตาม skills.md §13
+          เก็บ log A–D และบรรทัด Result ระบุว่าข้อมูลชุดใดมาจาก loopback หรือ model
+[ขอบเขต] ใช้ Python generator และ RTL เดิม รันเฉพาะ simulation
+[หลักฐาน] คำสั่งที่รัน ผลจริง ผลที่คาด และ ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
+```
+
+```powershell
+powershell -File components\sim\run_pattern.ps1
+```
+
+## ผลที่คาด A–D
+
+| กรณี | ผลที่คาด |
+|---|---|
+| ID | `ID = 50415447` |
+| A loopback | `A loopback: fails=1 first_fail_step=2` (ตั้งใจให้ผิด, นับจาก 0) |
+| B อ่านปกติ | `B I2C read 0x8583 (200 steps): status=00000006 fails=0 -> PASS` |
+| C ค่าคาดผิด | `C corrupted expectation: fails=1 first_fail_step=125 -> caught` |
+| ท้าย log | `Result: 0 error(s)` |
+
+ตาราง D (ทีมเทียบเอง เพราะไม่ได้รวมในตัวนับ error)
+
+| tVD (รอบ clock) | phase 0–15 | phase แรกที่ผ่าน |
+|---:|---|---:|
+| 0 | `################` | 0 |
+| 40 | `..##############` | 2 |
+| 80 | `.....###########` | 5 |
+| 120 | `.......#########` | 7 |
+| 160 | `................` | ไม่มี |
+
+## P05.5 งบหน่วยความจำ
+
+```powershell
+python tools\socgen.py socs\pattern_i2c.toml --check
+python tools\socgen.py socs\fail\bsram_overflow.toml --check
+```
+
+| Manifest | ผลที่คาด |
+|---|---|
+| `pattern_i2c` | BSRAM **10/10** (SRAM ของ M3 8 ก้อน + vector engine 2 ก้อน) |
+| `bsram_overflow` | `ERROR BSRAM 12 > device 10` |
+
+{{< pagebreak >}}
+
+# Checklist เทียบงานของทีม
+
+| ข้อ | คำถาม | ใช่ / ไม่ |
+|---|---|---|
+| 1 | prompt บอกไฟล์และหัวข้อใน `skills.md` ที่ต้องอ่าน | |
+| 2 | prompt มีตัวเลขสเปกที่ตรวจได้ (ความถี่, ขา, address, ช่วง ppm) | |
+| 3 | prompt สั่งให้หยุดก่อนโหลด SRAM, เขียน flash, ติดตั้ง หรือเปลี่ยนไดรเวอร์ | |
+| 4 | งานทดลองทำในสำเนาหรือ `%TEMP%` และไฟล์ใน repo ไม่เปลี่ยน | |
+| 5 | ผู้ช่วย AI รายงานคำสั่งและบรรทัดผลจริง ไม่ใช่สรุปลอย ๆ | |
+| 6 | ตารางหลักฐานแยก ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน ชัดเจน | |
+| 7 | ผลที่ต้องดูด้วยตา (LED) บันทึกโดยทีม ไม่ใช่โดย ผู้ช่วย AI | |
+| 8 | ผลของทีมตรงกับตารางผลที่คาด หรือมีคำอธิบายความต่าง | |
+| 9 | มีการทดสอบที่จงใจให้ผิด (P01.1, P05 C) และตัวตรวจจับได้ | |

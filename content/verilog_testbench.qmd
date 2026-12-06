@@ -1,6 +1,6 @@
 ---
 title: "Verilog testbench และ simulation"
-subtitle: "รัน LED blink ของ P01 อ่าน waveform ใน GTKWave แล้วเทียบคาบกับ PicoScope"
+subtitle: "ไล่จากรอบแรกที่ผลผิดใน GTKWave ทดสอบพัลส์ valid และเทียบคาบกับ PicoScope"
 ---
 
 ## Testbench ทำหน้าที่อะไร
@@ -20,35 +20,77 @@ flowchart LR
 
 ## รันด้วย Icarus Verilog
 
-ถ้าใช้ Claude Code ใน P01 ให้ส่ง prompt จาก [ใบงาน P01](s1_worksheet.qmd) แล้วตรวจว่าคำสั่งและผลที่ Claude รายงานตรงกับขั้นด้านล่าง
+ถ้าใช้ผู้ช่วย AI ใน P01 ให้ส่ง prompt จาก [ใบงาน P01](p01_worksheet.qmd) แล้วตรวจว่าคำสั่งและผลที่ผู้ช่วย AI รายงานตรงกับขั้นด้านล่าง
 
-ดาวน์โหลด [วงจร s1_blink.v](examples/s1_blink.v) และ [testbench s1_blink_tb.v](examples/s1_blink_tb.v) หรือใช้ไฟล์ใน `content/examples/` ของ repo เตรียม `iverilog`, `vvp` และ `gtkwave` (อยู่ใน OSS CAD Suite) ให้เรียกได้จาก terminal **อย่ารันในโฟลเดอร์ `content/examples/`** เพราะไฟล์ `.vvp` และ `.vcd` จะเข้าไปปนใน repo และเว็บ ให้คัดลอกไปโฟลเดอร์ชั่วคราวก่อน คำสั่งด้านล่างรันจาก root ของ repo
+ดาวน์โหลด [วงจร p01_blink.v](examples/p01_blink.v) และ [testbench p01_blink_tb.v](examples/p01_blink_tb.v) หรือใช้ไฟล์ใน `content/examples/` ของ repo เตรียม `iverilog`, `vvp` และ `gtkwave` (อยู่ใน OSS CAD Suite) ให้เรียกได้จาก terminal **อย่ารันในโฟลเดอร์ `content/examples/`** เพราะไฟล์ `.vvp` และ `.vcd` จะเข้าไปปนใน repo และเว็บ ให้คัดลอกไปโฟลเดอร์ชั่วคราวก่อน คำสั่งด้านล่างรันจาก root ของ repo
 
 ```powershell
-$sim = Join-Path $env:TEMP 's1_sim'
+$sim = Join-Path $env:TEMP 'p01_sim'
 New-Item -ItemType Directory -Force $sim | Out-Null
-Copy-Item content\examples\s1_blink.v, content\examples\s1_blink_tb.v $sim
+Copy-Item content\examples\p01_blink.v, content\examples\p01_blink_tb.v $sim
 Set-Location $sim
-iverilog -g2012 -s s1_blink_tb -o s1_blink.vvp s1_blink.v s1_blink_tb.v
-vvp s1_blink.vvp
-gtkwave s1_blink.vcd
+iverilog -g2012 -s p01_blink_tb -o p01_blink.vvp p01_blink.v p01_blink_tb.v
+vvp p01_blink.vvp
+gtkwave p01_blink.vcd
 ```
 
-`-s` เลือก top ของ simulation ส่วน `-g2012` เปิด SystemVerilog เพื่อใช้ `$fatal` รายงานความล้มเหลว เมื่อตรวจผ่านควรเห็น `PASS: LED toggles every 4 clock cycles` และได้ไฟล์ `s1_blink.vcd` จาก `$dumpfile` กับ `$dumpvars` ลองทำให้ล้มโดยตั้งใจในสำเนาที่ `%TEMP%\s1_sim` แก้**เฉพาะบรรทัดที่ต่อ DUT** จาก `.HALF_CYCLES(HALF_CYCLES)` เป็น `.HALF_CYCLES(5)` และ**อย่าแก้** `localparam integer HALF_CYCLES = 4;` ถ้าแก้ localparam ทั้ง DUT และตัวตรวจจะเปลี่ยนตามกัน ผลจะยังผ่าน (`PASS: LED toggles every 5 clock cycles`) ซึ่งไม่ใช่สิ่งที่ต้องการ เมื่อแก้ถูกที่ ตัวตรวจควรรายงาน `Cycle 4: expected LED=1, got 0` แล้วคัดลอกไฟล์เดิมทับสำเนาก่อนทำขั้นต่อไป
+`-s` เลือก top ของ simulation ส่วน `-g2012` เปิด SystemVerilog เพื่อใช้ `$fatal` รายงานความล้มเหลว เมื่อตรวจผ่านควรเห็น `PASS: LED toggles every 4 clock cycles` และได้ไฟล์ `p01_blink.vcd` จาก `$dumpfile` กับ `$dumpvars` ลองทำให้ล้มโดยตั้งใจในสำเนาที่ `%TEMP%\p01_sim` แก้**เฉพาะบรรทัดที่ต่อ DUT** จาก `.HALF_CYCLES(HALF_CYCLES)` เป็น `.HALF_CYCLES(5)` และ**อย่าแก้** `localparam integer HALF_CYCLES = 4;` ถ้าแก้ localparam ทั้ง DUT และตัวตรวจจะเปลี่ยนตามกัน ผลจะยังผ่าน (`PASS: LED toggles every 5 clock cycles`) ซึ่งไม่ใช่สิ่งที่ต้องการ เมื่อแก้ถูกที่ ตัวตรวจควรรายงาน `Cycle 4: expected LED=1, got 0` เก็บ VCD ของทั้งสองรอบไว้ตามขั้นด้านล่าง
 
 ## อ่าน waveform ใน GTKWave
 
-1. เปิด hierarchy `s1_blink_tb` แล้วเพิ่ม `clk`, `rst_n` และ `led` ลงในแถบสัญญาณ จาก instance `dut` เพิ่ม `count` และ `hit_limit` ตั้ง radix ของ `count` เป็น decimal
+1. เปิด hierarchy `p01_blink_tb` แล้วเพิ่ม `clk`, `rst_n` และ `led` ลงในแถบสัญญาณ จาก instance `dut` เพิ่ม `count` และ `hit_limit` ตั้ง radix ของ `count` เป็น decimal
 2. ซูมช่วงปล่อย reset หลัง `rst_n` ขึ้นเป็น 1 ดูขอบขาขึ้นของ `clk` ทีละขอบ ค่าตัวนับเปลี่ยนเป็น 1, 2, 3 จากนั้นกลับเป็น 0 พร้อมสลับ LED ที่ขอบที่ 4 สังเกตว่า `hit_limit` ขึ้นระหว่างที่ `count = 3` ก่อน LED สลับ
 3. วาง marker ที่ขอบ LED สองขอบติดกันเพื่อวัด **ครึ่งคาบ** แล้ววัดระหว่างขอบชนิดเดียวกันเพื่อหาคาบเต็ม เทียบด้วยจำนวนรอบ clock ก่อนดูหน่วยเวลา
 
-![รูปคลื่นจำลองเชิงอุดมคติที่คาดหลังปล่อย reset โดย LED เปลี่ยนที่ขอบ clock รอบที่ 4 และ 8](examples/s1_blink_expected.png)
+![รูปคลื่นจำลองเชิงอุดมคติที่คาดหลังปล่อย reset โดย LED เปลี่ยนที่ขอบ clock รอบที่ 4 และ 8](examples/p01_blink_expected.png)
 
 รูปนี้แสดง **ค่าที่คาดจาก RTL** ช่วงหลังปล่อย reset ใช้ช่วยหาแพตเทิร์นเวลาเปิด VCD ของตัวเอง
 
+## ไล่จากรอบแรกที่ผลผิดไปถึงตัวนับ {#blink-first-mismatch}
+
+1. หลังรันผ่าน ให้คัดลอก `p01_blink.vcd` เป็น `p01_blink_pass.vcd` ในโฟลเดอร์ชั่วคราว เปลี่ยนเฉพาะพารามิเตอร์ของ DUT เป็น 5 แล้วคอมไพล์และรันซ้ำ เก็บ VCD ใหม่นี้เป็น `p01_blink_fail.vcd` ก่อนคืนไฟล์ต้นฉบับ
+2. ใช้ log หา **รอบที่ 4** ซึ่งเป็นรอบแรกที่ตัวตรวจพบว่า LED ควรเป็น 1 แต่ยังเป็น 0 ใน GTKWave ให้นับขอบขึ้นจากขอบแรกหลัง `rst_n` เป็น 1 โดยขอบที่ 4 อยู่ประมาณ **203.709 ns จากต้น simulation** วาง marker ตรงขอบนี้ แล้วอ่าน `count` และ `hit_limit` ทั้งก่อนและหลังขอบ
+3. เทียบกับ VCD รอบผ่าน จุดตัดสินใจอยู่ที่ค่า `hit_limit` **ก่อนขอบ** FF อ่านค่านั้นเมื่อถึงขอบขึ้น ส่วน `count`, `led` และ `hit_limit` ที่เห็นหลังขอบสะท้อนสถานะใหม่
+
+| รอบที่ 4 | ก่อนขอบขึ้น | หลังขอบขึ้น |
+|---|---|---|
+| ปกติ · DUT นับ 4 รอบ | `count=3`, `hit_limit=1`, `led=0` | `count=0`, `hit_limit=0`, `led=1` |
+| ผิดโดยตั้งใจ · DUT นับ 5 รอบ | `count=3`, `hit_limit=0`, `led=0` | `count=4`, `hit_limit=1`, `led=0` |
+
+**ควรสรุปได้:** เมื่อ DUT ตั้ง 5 รอบ จุดเปรียบเทียบเป็น 4 จึงเพิ่งเห็น `hit_limit=1` หลังขอบที่ 4 และจะสลับ LED ที่ขอบถัดไปถ้าจำลองต่อ ตัวตรวจใช้ 4 รอบตามสเปกและหยุดด้วย `$fatal` หลังขอบที่ 4 จึงไม่มีขอบที่ 5 ใน VCD รอบผิด ส่งภาพช่วงขอบที่ 4 จากทั้งสองรอบพร้อมคำอธิบายว่าตัวนับต่างกันตรงไหน
+
+## แบบฝึกพัลส์ valid หนึ่งรอบ clock {#valid-one-clock}
+
+**โจทย์:** เมื่อ `req` ซึ่งอยู่ใน clock domain เดียวกันเปลี่ยนจาก 0 เป็น 1 ให้ `valid` สูงเพียง **หนึ่งรอบ clock** แม้ `req` ค้างสูงหลายรอบ เมื่อ `req` ลงต่ำแล้วขึ้นใหม่ต้องได้พัลส์อีกครั้ง ให้ทำนายแถว `valid` ก่อนรัน [ตัวอย่าง valid_pulse_tb.v](examples/valid_pulse_tb.v) ซึ่งมีทั้งวงจรและตัวตรวจอยู่ในไฟล์เดียว
+
+จาก root ของ repo ให้คัดลอกลงโฟลเดอร์ชั่วคราวแล้วรัน
+
+```powershell
+$sim = Join-Path $env:TEMP 'socbc_valid_pulse'
+New-Item -ItemType Directory -Force $sim | Out-Null
+Copy-Item content/examples/valid_pulse_tb.v $sim
+Push-Location $sim
+try {
+    iverilog -g2012 -s valid_pulse_tb -o valid_pulse.vvp valid_pulse_tb.v
+    if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+    vvp valid_pulse.vvp
+    if ($LASTEXITCODE -ne 0) { throw 'Simulation failed' }
+    gtkwave valid_pulse.vcd
+} finally { Pop-Location }
+```
+
+| รอบหลัง reset | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `req` | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0 |
+| `valid` ที่คาดหลังขอบขึ้น | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+
+**ควรเห็น:** log จบด้วย `PASS: valid is one clock wide on each request edge` เปิด `clk`, `req`, `dut.req_prev` และ `valid` ใน GTKWave แล้ววัดจากขอบขึ้นของ `valid` ถึงขอบลง พัลส์ทั้งสองควรกว้าง **10 ns** ตามคาบ clock ของโจทย์ ขอบขึ้นอยู่ที่รอบ 2 และ 6 ส่วนรอบ 3 และ 7 ต้องลงต่ำแม้ `req` ยังสูง
+
+ลองแก้เฉพาะในสำเนาให้ `valid <= req;` แล้วรันซ้ำ ตัวตรวจควรหยุดที่ `Cycle 3: expected valid=0, got 1` ให้ชี้ช่วงที่ `req` ค้างสูงและอธิบายว่า `req_prev` ช่วยแยกขอบขึ้นจากระดับที่ค้างอย่างไร
+
 ## เทียบกับ Tang Nano 4K และ PicoScope
 
-1. โหลด **baseline ของ P01** ตาม [ใบงาน](s1_worksheet.qmd) แล้วต่อช่อง A กับจุดสัญญาณ LED ที่ตรงกับขาชิป 10 ตาม pinout ของบอร์ด ต่อกราวด์โพรบกับ GND ร่วม
+1. โหลด **baseline ของ P01** ตาม [ใบงาน](p01_worksheet.qmd) แล้วต่อช่อง A กับจุดสัญญาณ LED ที่ตรงกับขาชิป 10 ตาม pinout ของบอร์ด ต่อกราวด์โพรบกับ GND ร่วม
 2. เปิด DC coupling ตั้ง timebase เริ่มต้นประมาณ **100 ms/div** และ trigger ขาขึ้นที่กึ่งกลางระดับแรงดันที่สังเกตได้ ใช้ time rulers วัดขอบต่างชนิดที่ติดกันเป็นครึ่งคาบ และขอบขาขึ้นถึงขอบขาขึ้นเป็นหนึ่งคาบ ดู [การตั้ง PicoScope](picoscope_waveforms.qmd#scope-setup)
 3. บันทึก **ค่าที่วัดจริง** แยกจากค่าที่คำนวณ ถ้าคาบต่างจากที่คาด ให้เช็กค่า counter, clock, จุดต่อโพรบ และวิธีเลือกขอบก่อนสรุปผล
 

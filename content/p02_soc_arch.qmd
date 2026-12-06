@@ -2,6 +2,7 @@
 title: "P02 · Cortex-M3 blink"
 subtitle: "core / bus / memory / peripheral I/O ต่อกันอย่างไร จนโค้ด C ทำให้ขาหนึ่งขากะพริบได้"
 toc-depth: 3
+aliases: ["s2_soc_arch.html"]
 ---
 
 ::: {.project-card}
@@ -12,7 +13,7 @@ toc-depth: 3
 :::
 
 ## คำถามขับเคลื่อน
-อ่าน [การออกแบบ SoC](soc_design.qmd) แล้วเปิด [ใบงาน P02](s2_worksheet.qmd) เพื่อสร้างเฟิร์มแวร์และตามสัญญาณไปถึง LED
+อ่าน [การออกแบบ SoC](soc_design.qmd) แล้วเปิด [ใบงาน P02](p02_worksheet.qmd) เพื่อสร้างเฟิร์มแวร์และตามสัญญาณไปถึง LED
 
 P01 ใช้ตัวนับใน Verilog กำหนดจังหวะ LED ส่วน P02 ใช้ CPU รันโปรแกรม C **เมื่อ `GPIO0->DATAOUT ^= 1u` สลับบิต 0 สัญญาณเดินทางผ่านอะไรบ้างจึงถึง LED** และไฟล์ไหนเปลี่ยนเมื่อแก้เฉพาะเวลาหน่วงใน C
 
@@ -30,11 +31,11 @@ flowchart LR
     AHB --> APB2["APB2 สำหรับ peripheral ของทีม<br/>base ตามผัง 0x4000_2400"]
 ```
 
-GPIO0 ของระบบนี้อยู่บน **AHB** เปิด output ด้วย `OUTENSET` แล้วสลับ `DATAOUT` ส่วน APB2 เป็นเส้นทางของ [custom peripheral ใน P03](s3_custom_uart.qmd) ซึ่งยืนยันที่อยู่ฐานจาก self-test บนบอร์ดแล้ว
+GPIO0 ของระบบนี้อยู่บน **AHB** เปิด output ด้วย `OUTENSET` แล้วสลับ `DATAOUT` ส่วน APB2 เป็นเส้นทางของ [custom peripheral ใน P03](p03_custom_uart.qmd) ซึ่งยืนยันที่อยู่ฐานจาก self-test บนบอร์ดแล้ว
 
-## งานร่วมกับ Claude (skills.md)
+## งานร่วมกับผู้ช่วย AI (skills.md)
 
-ใช้ prompt ใน [ใบงาน P02](s2_worksheet.qmd#s2-1) เพื่อ build เฟิร์มแวร์ อ่าน linker map และไล่สัญญาณจาก C ผ่าน GPIO0 ถึง LED
+ใช้ prompt ใน [ใบงาน P02](p02_worksheet.qmd#s2-1) เพื่อ build เฟิร์มแวร์ อ่าน linker map และไล่สัญญาณจาก C ผ่าน GPIO0 ถึง LED
 
 ## เป้าหมายการเรียนรู้
 - ส่วนประกอบ SoC: core, bus (AHB สำหรับหน่วยความจำ, APB สำหรับ peripheral), memory, peripheral I/O
@@ -47,23 +48,23 @@ GPIO0 ของระบบนี้อยู่บน **AHB** เปิด outp
 
 ### P02.1 สร้าง IP, bitstream และ firmware ด้วย `-NoProgram`
 
-`m3_blink.fs`, `blink.elf`, `blink.bin`, `blink.map` [เปิดใบงาน P02.1](s2_worksheet.qmd#s2-1)
+`m3_blink.fs`, `blink.elf`, `blink.bin`, `blink.map` [เปิดใบงาน P02.1](p02_worksheet.qmd#s2-1)
 
 ### P02.2 อ่าน `blink.map`
 
-Flash ที่ `0x0000_0000`, SRAM ที่ `0x2000_0000`, `_estack` ที่ `0x2000_4000` และขนาด section จากไฟล์จริง [เปิดใบงาน P02.2](s2_worksheet.qmd#s2-2)
+Flash ที่ `0x0000_0000`, SRAM ที่ `0x2000_0000`, `_estack` ที่ `0x2000_4000` และขนาด section จากไฟล์จริง [เปิดใบงาน P02.2](p02_worksheet.qmd#s2-2)
 
 ### P02.3 ไล่จาก C ผ่าน AHB ไปถึง LED
 
-GPIO0 ฐาน `0x4001_0000`, `DATAOUT` ที่ `0x4001_0004`, ขา LED 10 [เปิดใบงาน P02.3](s2_worksheet.qmd#s2-3)
+GPIO0 ฐาน `0x4001_0000`, `DATAOUT` ที่ `0x4001_0004`, ขา LED 10 [เปิดใบงาน P02.3](p02_worksheet.qmd#s2-3)
 
 ### P02.4 เมื่อได้รับอนุมัติ โปรแกรม baseline แล้ววัด
 
-Programmer รายงาน verify สำเร็จ และ LED คาดว่าประมาณ 2 Hz [เปิดใบงาน P02.4](s2_worksheet.qmd#s2-4)
+Programmer รายงาน verify สำเร็จ และ LED คาดว่าประมาณ 2 Hz [เปิดใบงาน P02.4](p02_worksheet.qmd#s2-4)
 
 ### P02.5 เปลี่ยน delay เป็น 500 ms แล้ว build เฉพาะ firmware
 
-ได้ firmware ใหม่ ใช้ bitstream เดิม และถ้าโปรแกรมแล้วคาดว่า LED ประมาณ 1 Hz [เปิดใบงาน P02.5](s2_worksheet.qmd#s2-5)
+ได้ firmware ใหม่ ใช้ bitstream เดิม และถ้าโปรแกรมแล้วคาดว่า LED ประมาณ 1 Hz [เปิดใบงาน P02.5](p02_worksheet.qmd#s2-5)
 
 ## วิพากษ์และแก้ไข
 - อีกทีมชี้ขาในแผนผังของเรา แล้วถามว่า "ถ้าค่านี้ผิด ไฟจะเป็นอย่างไร" ทีมต้องตอบโดยอ้าง address

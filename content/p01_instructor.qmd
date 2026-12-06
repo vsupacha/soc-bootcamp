@@ -1,6 +1,7 @@
 ---
 title: "P01 · Logic blink — บันทึกผู้สอน"
 subtitle: "เกณฑ์ตรวจหลักฐาน เฉลย และตัวอย่าง prompt"
+aliases: ["s1_instructor.html"]
 ---
 
 ## ตรวจใบงาน

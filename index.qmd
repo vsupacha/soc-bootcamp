@@ -1,18 +1,18 @@
 ---
 title: "เกริ่นนำ"
-subtitle: "ใช้ AI (Claude + skills.md) ช่วยสร้าง SoC ของเราเองบน FPGA ให้เป็นเครื่องทดสอบและยืนยันการทำงานของการสื่อสารอนุกรม: Sipeed Tang Nano 4K (Cortex-M3 + FPGA)"
+subtitle: "ใช้ผู้ช่วย AI และ skills.md ช่วยสร้าง SoC ของเราเองบน FPGA Sipeed Tang Nano 4K (Cortex-M3 + FPGA) ให้เป็นเครื่องทดสอบและยืนยันการทำงานของการสื่อสารอนุกรม"
 ---
 
 ## ภาพรวม
 
-ใน bootcamp นี้ผู้เรียน **ไม่ได้เรียนไวยากรณ์ Verilog ทีละบท** แต่เรียนการ **ใช้ AI ช่วยสร้างชิป** อย่างเป็นขั้นตอน ทุกขั้นมีสิ่งที่ต้อง **ยืนยัน (confirm)** ด้วยหลักฐานจริงก่อนไปขั้นถัดไป จนได้ SoC ที่ทีมออกแบบเองและใช้ทดสอบชิปจริงได้
+ใน bootcamp นี้ผู้เรียน **ไม่ได้เรียนไวยากรณ์ Verilog ทีละบท** แต่เรียนการ **ใช้ AI ช่วยสร้างชิป** อย่างเป็นขั้นตอน ทุกขั้นมีสิ่งที่ต้อง **ยืนยัน** ด้วยหลักฐานจริงก่อนไปขั้นถัดไป จนได้ SoC ที่ทีมออกแบบเองและใช้ทดสอบชิปจริงได้
 
-> **คำถามหลักของทั้ง bootcamp:** *เราจะใช้ AI สร้าง SoC เฉพาะงานของเราเองอย่างเป็นระบบได้อย่างไร แล้วใช้มันพิสูจน์ว่าชิปที่สื่อสารแบบอนุกรม (UART, I2C) ทำงานถูกต้องตามสเปก?*
+> **คำถามหลักของทั้ง bootcamp:** *เราจะใช้ AI สร้าง SoC เฉพาะงานของเราเองอย่างเป็นระบบได้อย่างไร แล้วใช้พิสูจน์ว่าชิปที่สื่อสารแบบอนุกรม เช่น UART, I2C ทำงานถูกต้องตามสเปก?*
 
 แนวคิดที่ใช้ตลอดทาง
 
-- **`skills.md` คือคู่มือที่ AI อ่านได้** คู่มือเดียวกันใช้ทั้งคนและ Claude: ติดตั้งเครื่องมือ, build, ตรวจหลักฐาน, กฎการออกแบบ, แม่แบบ prompt และ checklist ทีมที่ใช้มันจนคล่องจะทำซ้ำ (automate) การสร้าง SoC ได้
-- **มนุษย์เขียนสเปกและตัดสิน AI เขียนรายละเอียด** ทีมเขียน register map เงื่อนไขทดสอบ และ manifest ของชิป Claude สร้าง RTL ไดรเวอร์และสคริปต์ ทีมยืนยันด้วย simulation และบอร์ด
+- **`skills.md` คือคู่มือที่ AI อ่านได้** คู่มือเดียวกันใช้ทั้งคนและ AI: ติดตั้งเครื่องมือ, build, ตรวจหลักฐาน, กฎการออกแบบ, แม่แบบ prompt และ checklist ทีมที่ใช้มันจนคล่องจะทำซ้ำ (automate) การสร้าง SoC ได้
+- **มนุษย์เขียนสเปกและตัดสิน AI เขียนรายละเอียด** ทีมเขียน register map เงื่อนไขทดสอบ และ manifest ของชิป ผู้ช่วย AI สร้าง RTL ไดรเวอร์และสคริปต์ ทีมยืนยันด้วย simulation และบอร์ด
 - **"อัตราคือรีจิสเตอร์"** ค่าเวลาทุกค่า (baud rate, จังหวะ SCL, จุดสุ่มอ่าน) เป็นรีจิสเตอร์ที่โค้ด C เขียนได้ จึงกวาดค่าหาขอบเขตได้โดยไม่ build ใหม่
 - **สัญญาณคือข้อมูล** ในขั้นสุดท้าย ลำดับบิตของบัสอนุกรมถูกเขียนเป็น vector (ทุก step = หนึ่งจุดสุ่ม) ให้ฮาร์ดแวร์เล่น บันทึก และเปรียบเทียบ
 
@@ -29,16 +29,16 @@ flowchart LR
 
 | ขั้น | ยืนยันอะไร | ผลงาน | เข้าใจอะไร |
 |---|---|---|---|
-| [P01 · Logic blink](content/s1_dev_tools.qmd) | เครื่องมือ HW / SW / tester | **logic blink** (วงจรล้วน) + ตาราง ppm | แหล่งนาฬิกาและการสร้างลอจิก |
-| [P02 · Cortex-M3 blink](content/s2_soc_arch.qmd) | core / bus / memory / peripheral I/O | **blink** จาก C บน Cortex-M3 | สถาปัตยกรรม SoC และ memory map |
-| [P03 · Custom UART](content/s3_custom_uart.qmd) | core + UART ของเราบน APB2 | **hello, world** จาก UART ของเรา | การออกแบบระดับบล็อก |
-| [P04 · UART shmoo](content/s4_tunable.qmd) | core + peripheral ที่ปรับค่าได้ | แผนภาพ **shmoo** | ความไม่แน่นอนของนาฬิกาและการตอบสนอง |
-| [P05 · Vector engine](content/s5_custom_chip.qmd) | vector engine กับ ADS1115 golden model | **รายงานผล simulation A–D** + demo day | functional test / validation ของการสื่อสารอนุกรม |
+| [P01 · Logic blink](content/p01_dev_tools.qmd) | เครื่องมือ HW / SW / tester | **logic blink** (วงจรล้วน) + ตาราง ppm | แหล่งนาฬิกาและการสร้างลอจิก |
+| [P02 · Cortex-M3 blink](content/p02_soc_arch.qmd) | core / bus / memory / peripheral I/O | **blink** จาก C บน Cortex-M3 | สถาปัตยกรรม SoC และ memory map |
+| [P03 · Custom UART](content/p03_custom_uart.qmd) | core + UART ของเราบน APB2 | **hello, world** จาก UART ของเรา | การออกแบบระดับบล็อก |
+| [P04 · UART shmoo](content/p04_tunable.qmd) | core + peripheral ที่ปรับค่าได้ | แผนภาพ **shmoo** | ความไม่แน่นอนของนาฬิกาและการตอบสนอง |
+| [P05 · Vector engine](content/p05_custom_chip.qmd) | vector engine กับ ADS1115 golden model | **รายงานผล simulation A–D** + demo day | functional test / validation ของการสื่อสารอนุกรม |
 
 ```{mermaid}
 flowchart LR
-    subgraph ai["ทีม + Claude (skills.md)"]
-    SP["สเปก<br/>register map / manifest / vector"] --> GEN["Claude สร้าง<br/>RTL · ไดรเวอร์ · สคริปต์"]
+    subgraph ai["ทีม + ผู้ช่วย AI (skills.md)"]
+    SP["สเปก<br/>register map / manifest / vector"] --> GEN["ผู้ช่วย AI สร้าง<br/>RTL · ไดรเวอร์ · สคริปต์"]
     GEN --> CHK["ยืนยัน<br/>checklist · simulation · บอร์ด"]
     CHK -->|แก้| SP
     end
@@ -48,7 +48,7 @@ flowchart LR
 
 ::: {.callout-note}
 ## เริ่มเรียน
-เริ่มจาก [Pre-lab: เตรียมเครื่อง](content/pre_lab.qmd) เพื่อติดตั้งและตรวจเครื่องมือ จากนั้นอ่าน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน P01](content/s1_worksheet.qmd) และ [แบบทดสอบ P01](content/s1_quiz.qmd) เมื่อเข้าสู่ P02 ให้อ่าน [การออกแบบ SoC](content/soc_design.qmd)
+เริ่มจาก [Pre-lab: เตรียมเครื่อง](content/pre_lab.qmd) เพื่อติดตั้งและตรวจเครื่องมือ จากนั้นอ่าน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน P01](content/p01_worksheet.qmd) และ [แบบทดสอบ P01](content/p01_quiz.qmd) เมื่อเข้าสู่ P02 ให้อ่าน [การออกแบบ SoC](content/soc_design.qmd)
 
 ผล LED ของ P01–P02 ยืนยันบนบอร์ดแล้ว การรับข้อความ UART ของ P01 ยังรอผลวัด ดู [สถานะการทดสอบ P03–P05](content/instructor_setup.qmd) ก่อนเริ่มใช้บอร์ดในขั้นถัดไป
 :::
@@ -56,6 +56,6 @@ flowchart LR
 ## ที่ต้องมี
 
 - บอร์ด **Sipeed Tang Nano 4K** และสาย USB-C ที่ส่งข้อมูลได้
-- คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Gowin EDA (Education), Python 3.11+ และ ARM GCC (P01 ใช้ Claude ตรวจให้)
-- **Claude Code** (หรือ Claude desktop) เปิดในโฟลเดอร์ repo เพื่อใช้ `skills.md` (ดูกติกาใน [วิธีเรียน](content/pbl.qmd))
+- คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Gowin EDA (Education), Python 3.11+ และ ARM GCC (P01 ใช้ผู้ช่วย AI ตรวจให้)
+- **ผู้ช่วย AI ที่ทำงานกับไฟล์และรันคำสั่งในเครื่องได้** เช่น Codex หรือ Claude Code เปิดที่โฟลเดอร์ repo เพื่อใช้ `skills.md` (ดูกติกาใน [วิธีเรียน](content/pbl.qmd))
 - สำหรับงานต่อยอดบนบอร์ด: USB-UART 3.3 V และ ADS1115 module พร้อม pull-up ตามผังที่ผู้สอนยืนยันสำหรับ P05

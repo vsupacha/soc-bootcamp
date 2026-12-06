@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-module s1_blink_tb;
+module p01_blink_tb;
     localparam integer HALF_CYCLES = 4;
     reg clk = 1'b0;
     reg rst_n = 1'b0;
@@ -18,8 +18,8 @@ module s1_blink_tb;
     always #18.519 clk = ~clk;
 
     initial begin
-        $dumpfile("s1_blink.vcd");
-        $dumpvars(0, s1_blink_tb);
+        $dumpfile("p01_blink.vcd");
+        $dumpvars(0, p01_blink_tb);
 
         repeat (2) @(posedge clk);
         @(negedge clk);

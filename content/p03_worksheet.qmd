@@ -1,9 +1,10 @@
 ---
 title: "P03 · Custom UART — ใบงาน"
 subtitle: "อ่าน register map ตรวจจังหวะ APB และประกอบ UART ด้วย socgen"
+aliases: ["s3_worksheet.html"]
 ---
 
-เปิด Claude Code แบบ **Local** ที่โฟลเดอร์เดียวกับ `skills.md` และใช้ UART RTL กับ driver ที่มีอยู่ ดู [สถาปัตยกรรม UART ในบทเรียน P03](s3_custom_uart.qmd#uart-architecture) ก่อนเริ่ม
+เปิดผู้ช่วย AI ในโหมดทำงานบนเครื่อง ที่โฟลเดอร์เดียวกับ `skills.md` และใช้ UART RTL กับ driver ที่มีอยู่ ดู [สถาปัตยกรรม UART ในบทเรียน P03](p03_custom_uart.qmd#uart-architecture) ก่อนเริ่ม
 
 ## Prompt สำหรับ P03 {#s3-prompt}
 
@@ -19,7 +20,7 @@ subtitle: "อ่าน register map ตรวจจังหวะ APB แล�
 
 ## P03.1 อ่าน register map แล้วทำนายการส่งหนึ่งไบต์ {#s3-1}
 
-ให้ Claude เทียบ `components/03_uart_tester/uartx_regs.h`, README และ `rtl/uart_apb.v` ทีมบันทึก offset, สิทธิ์อ่านเขียน และผลข้างเคียงจาก RTL
+ให้ผู้ช่วย AI เทียบ `components/03_uart_tester/uartx_regs.h`, README และ `rtl/uart_apb.v` ทีมบันทึก offset, สิทธิ์อ่านเขียน และผลข้างเคียงจาก RTL
 
 | Offset | รีจิสเตอร์ | สิ่งที่ควรอธิบายได้ |
 |---|---|---|
@@ -42,7 +43,7 @@ subtitle: "อ่าน register map ตรวจจังหวะ APB แล�
 | Setup | 1 | 0 | 1 | วาง `PADDR = 0x1C` และไบต์ใน `PWDATA` |
 | Access | 1 | 1 | 1 | คงที่อยู่และข้อมูลไว้จน transfer เสร็จ ใน UART ตัวอย่าง `PREADY` เป็น 1 |
 
-ให้ Claude รันจาก root ของ repo โดยใช้ไฟล์ตามด้านล่าง เปิดโหมด **Verilog 2005** เพราะ testbench ใช้ชื่อ task `expect` ซึ่งเป็นคำสงวนใน SystemVerilog
+ให้ผู้ช่วย AI รันจาก root ของ repo โดยใช้ไฟล์ตามด้านล่าง เปิดโหมด **Verilog 2005** เพราะ testbench ใช้ชื่อ task `expect` ซึ่งเป็นคำสงวนใน SystemVerilog
 
 ```powershell
 $sources = @(
@@ -61,9 +62,43 @@ vvp -n $sim
 
 **ควรเห็น:** `SYS ID = 53595330`, `SYS byte lane 2 = 00ab0000`, `UART ID = 55415254` และบรรทัดท้าย `Result: 0 error(s)` ในแถว 0 ppm ของ UART shmoo จุดสุ่ม phase 8 ควรเป็น `#` ซึ่งหมายถึงรับถูก 4 ไบต์จาก 4 ไบต์ บรรทัด `SYS STATUS` ใช้ค่า `prst_raw` ที่ testbench ป้อน จึงใช้เป็นหลักฐานของ simulation เท่านั้น
 
+
+### เทียบเฟรมปกติกับ stop bit ผิด {#uart-stop-waveforms}
+
+[ดาวน์โหลด testbench](examples/uart_stop_tb.v) ตัวอย่างนี้ใช้ `uart_apb.v` ตัวเดียวกับ P03 ป้อน `0xA5` ที่ขา RX ของ DUT ด้วย **115200 baud, 8N1, phase 8** โดยใช้ loopback ภายในตามค่า reset ที่ปิดอยู่ ส่งสองเฟรมแยกกันและคง data bits เดิม เปลี่ยนเฉพาะ stop bit จาก **1 → 0** จากนั้นอ่าน `STATUS`, `RXDATA` และ `STATUS` อีกครั้งทาง APB
+
+```powershell
+$repo = (Get-Location).Path
+$sim = Join-Path $env:TEMP ("p03-uart-stop-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory $sim | Out-Null
+Push-Location $sim
+try {
+    iverilog -g2012 -s uart_stop_tb -o uart_stop.vvp `
+        "$repo/content/examples/uart_stop_tb.v" `
+        "$repo/components/03_uart_tester/rtl/uart_apb.v"
+    if ($LASTEXITCODE -ne 0) { throw "UART compilation failed" }
+    vvp -n uart_stop.vvp
+    if ($LASTEXITCODE -ne 0) { throw "UART simulation failed" }
+    gtkwave uart_stop.vcd
+} finally { Pop-Location }
+```
+
+![Waveform จาก Icarus Verilog เปรียบเทียบ UART สองเฟรมที่ส่งข้อมูล A5 เหมือนกัน เฟรมที่ stop bit เป็น 0 ตั้ง FRAME_ERR ส่วนทั้งสองเฟรมตั้ง RX_VALID](examples/uart_stop_waveforms.png)
+
+เส้นประคือขอบ clock ที่ RX อ่าน stop bit จากสัญญาณหลัง synchronizer ใน GTKWave ให้เพิ่ม `rx`, `dut.rx_s`, `pclk`, `stop_sample`, `dut.rvalid` และ `dut.frame_err` แล้วหา **ขอบขาขึ้นของ `pclk` ขณะ `stop_sample` สูง** เวลาจาก start bit ถึงจุดนั้นอยู่ราว **83 µs** ในผลตัวอย่าง
+
+| สิ่งที่ควรเห็น | เฟรมปกติ | Stop bit ต่ำ |
+|---|---|---|
+| ระดับที่สุ่มในช่วง stop | `1` | `0` |
+| `STATUS` ก่อนอ่านข้อมูล | `0x20` · `RX_VALID=1`, `FRAME_ERR=0` | `0xA0` · `RX_VALID=1`, `FRAME_ERR=1` |
+| `RXDATA` | `0xA5` | `0xA5` |
+| `STATUS` หลังอ่าน `RXDATA` | `0x00` | `0x80` · `FRAME_ERR` ยังอยู่ |
+
+**ควรเห็นท้าย log:** `PASS: normal frame and framing error detected` กรณี stop bit ต่ำผ่านการทดสอบเพราะตัวรับรายงาน framing error ตามที่คาด การอ่าน `RXDATA` ล้าง `RX_VALID` ส่วน `FRAME_ERR` เป็นแฟล็ก W1C ที่ต้องล้างแยก ให้ทีมวงจุดสุ่มใน waveform แล้วอธิบายว่าทำไมค่า `0xA5` อย่างเดียวจึงยืนยันความถูกต้องของเฟรมไม่ได้
+
 ## P03.3 ตรวจ manifest โดยยังไม่สร้างไฟล์ {#s3-3}
 
-ให้ Claude รันสองคำสั่งนี้จาก root ของ repo
+ให้ผู้ช่วย AI รันสองคำสั่งนี้จาก root ของ repo
 
 ```powershell
 python tools\socgen.py socs\hello_uart.toml --check
@@ -74,7 +109,7 @@ python tools\socgen.py socs\fail\too_many_pins.toml --check
 
 ## P03.4 Generate, เพิ่มข้อความ และ build-only {#s3-4}
 
-ให้ Claude ตรวจโฟลเดอร์ output ก่อน หากมี `soc_builds/hello_uart/` อยู่แล้วให้เก็บงานเดิมและขออนุมัติก่อนรัน generator ซ้ำ เพราะ generator เขียนทับ `fw/main.c`
+ให้ผู้ช่วย AI ตรวจโฟลเดอร์ output ก่อน หากมี `soc_builds/hello_uart/` อยู่แล้วให้เก็บงานเดิมและขออนุมัติก่อนรัน generator ซ้ำ เพราะ generator เขียนทับ `fw/main.c`
 
 ```powershell
 python tools\socgen.py socs\hello_uart.toml
@@ -82,7 +117,7 @@ python tools\socgen.py socs\hello_uart.toml
 
 **ควรเห็นหลัง generate:** `soc_builds/hello_uart/SOC_MAP.md`, `hw/soc_top.v`, `hw/soc.cst`, `fw/bsp/soc.h` และ `fw/main.c` ให้ตรวจว่า `UART_A` ใน `soc.h` ชี้ไปที่ฐานเดียวกับผล `--check`
 
-ให้ Claude เพิ่มโค้ดนี้ใน `fw/main.c` ของผล generate ต่อจากบรรทัดรายงานผล `soc_check` และก่อนลูปกะพริบ LED ข้อความจะส่งหนึ่งครั้งหลัง self-test ผ่านและส่งอีกครั้งเมื่อ reset
+ให้ผู้ช่วย AI เพิ่มโค้ดนี้ใน `fw/main.c` ของผล generate ต่อจากบรรทัดรายงานผล `soc_check` และก่อนลูปกะพริบ LED ข้อความจะส่งหนึ่งครั้งหลัง self-test ผ่านและส่งอีกครั้งเมื่อ reset
 
 ```c
 if (fails == 0 && uartx_puts(UART_A, "hello, world\r\n") != 0) {
@@ -98,7 +133,7 @@ if (fails == 0 && uartx_puts(UART_A, "hello, world\r\n") != 0) {
 
 ## P03.5 โปรแกรมเมื่อพร้อม แล้ววัดที่ช่องสัญญาณถูกต้อง {#s3-5}
 
-ให้ทีมตรวจขา TX และ GND จาก `SOC_MAP.md` เทียบกับ pinout ของบอร์ด และยืนยันว่าอุปกรณ์รับ UART รองรับสัญญาณ 3.3 V ในห้องเรียนให้ผู้สอนช่วยยืนยันจุดต่อและระดับสัญญาณ เมื่อทีมตรวจครบและอนุมัติให้เขียน flash แล้ว จึงให้ Claude โปรแกรมตาม `skills.md` §12
+ให้ทีมตรวจขา TX และ GND จาก `SOC_MAP.md` เทียบกับ pinout ของบอร์ด และยืนยันว่าอุปกรณ์รับ UART รองรับสัญญาณ 3.3 V ในห้องเรียนให้ผู้สอนช่วยยืนยันจุดต่อและระดับสัญญาณ เมื่อทีมตรวจครบและอนุมัติให้เขียน flash แล้ว จึงให้ผู้ช่วย AI โปรแกรมตาม `skills.md` §12
 
 เปิด USB-UART หรือ [PicoScope Serial Decoding](picoscope_waveforms.qmd#scope-uart) ที่ TX ของ **UART_A** ตั้ง **115200, 8N1** แล้ว reset เพื่อจับข้อความ หากต้องอ่านตาราง self-test ให้ย้ายเครื่องรับไปที่ TX ของ **UART0 console** ตาม `SOC_MAP.md`
 

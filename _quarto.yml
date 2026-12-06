@@ -29,21 +29,21 @@ website:
           - href: content/soc_design.qmd
       - text: 5 ขั้น
         menu:
-          - href: content/s1_dev_tools.qmd
+          - href: content/p01_dev_tools.qmd
             text: "P01 · Logic blink"
-          - href: content/s2_soc_arch.qmd
+          - href: content/p02_soc_arch.qmd
             text: "P02 · Cortex-M3 blink"
-          - href: content/s3_custom_uart.qmd
+          - href: content/p03_custom_uart.qmd
             text: "P03 · Custom UART"
-          - href: content/s4_tunable.qmd
+          - href: content/p04_tunable.qmd
             text: "P04 · UART shmoo"
-          - href: content/s5_custom_chip.qmd
+          - href: content/p05_custom_chip.qmd
             text: "P05 · Vector engine"
       - text: ผู้สอน
         menu:
           - href: content/instructor_setup.qmd
             text: เตรียมเครื่องและบอร์ด
-          - href: content/s1_instructor.qmd
+          - href: content/p01_instructor.qmd
             text: "P01 · Logic blink — บันทึกผู้สอน"
           - href: content/instructor_assessment.qmd
             text: ตารางเวลาและการประเมิน
@@ -72,42 +72,42 @@ website:
         contents:
           - section: "P01 · Logic blink"
             contents:
-              - href: content/s1_dev_tools.qmd
+              - href: content/p01_dev_tools.qmd
                 text: "บทเรียน"
-              - href: content/s1_worksheet.qmd
+              - href: content/p01_worksheet.qmd
                 text: "ใบงาน"
               - href: content/picoscope_waveforms.qmd
                 text: "วัดสัญญาณด้วย PicoScope"
-              - href: content/s1_quiz.qmd
+              - href: content/p01_quiz.qmd
                 text: "แบบทดสอบ"
           - section: "P02 · Cortex-M3 blink"
             contents:
-              - href: content/s2_soc_arch.qmd
+              - href: content/p02_soc_arch.qmd
                 text: "บทเรียน"
-              - href: content/s2_worksheet.qmd
+              - href: content/p02_worksheet.qmd
                 text: "ใบงาน"
           - section: "P03 · Custom UART"
             contents:
-              - href: content/s3_custom_uart.qmd
+              - href: content/p03_custom_uart.qmd
                 text: "บทเรียน"
-              - href: content/s3_worksheet.qmd
+              - href: content/p03_worksheet.qmd
                 text: "ใบงาน"
           - section: "P04 · UART shmoo"
             contents:
-              - href: content/s4_tunable.qmd
+              - href: content/p04_tunable.qmd
                 text: "บทเรียน"
-              - href: content/s4_worksheet.qmd
+              - href: content/p04_worksheet.qmd
                 text: "ใบงาน"
           - section: "P05 · Vector engine"
             contents:
-              - href: content/s5_custom_chip.qmd
+              - href: content/p05_custom_chip.qmd
                 text: "บทเรียน"
-              - href: content/s5_worksheet.qmd
+              - href: content/p05_worksheet.qmd
                 text: "ใบงาน"
       - section: "สำหรับผู้สอน"
         contents:
           - content/instructor_setup.qmd
-          - content/s1_instructor.qmd
+          - content/p01_instructor.qmd
           - content/instructor_assessment.qmd
       - content/references.qmd
   page-footer:

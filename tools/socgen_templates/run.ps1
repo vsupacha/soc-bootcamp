@@ -10,7 +10,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (($Step -ne 'fw' -or -not $NoProgram) -and -not (Test-Path "$GowinHome\IDE\bin\gw_sh.exe")) {
-    throw "Gowin not found at '$GowinHome'. Set GOWIN_HOME (then reopen PowerShell and Claude Code) or pass -GowinHome."
+    throw "Gowin not found at '$GowinHome'. Set GOWIN_HOME (then reopen PowerShell and your AI assistant) or pass -GowinHome."
 }
 $root = $PSScriptRoot
 function Step($m) { Write-Host "`n=== $m ===" -ForegroundColor Cyan }

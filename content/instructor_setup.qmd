@@ -3,7 +3,7 @@ title: "ผู้สอน: เตรียมเครื่องและบ�
 ---
 
 ::: {.instructor-banner}
-**ส่วนของผู้สอน** ขั้นตอนเต็มอยู่ในไฟล์ `skills.md` ของ repo (ใช้เป็น skill ของ Claude ได้ด้วย) หน้านี้สรุปสิ่งที่ต้องทำก่อนวันแรก
+**ส่วนของผู้สอน** ขั้นตอนเต็มอยู่ในไฟล์ `skills.md` ของ repo (ใช้เป็น skill ของผู้ช่วย AI ได้ด้วย) หน้านี้สรุปสิ่งที่ต้องทำก่อนวันแรก
 :::
 
 ## ก่อนวันแรก (ต่อเครื่อง)
@@ -13,7 +13,7 @@ title: "ผู้สอน: เตรียมเครื่องและบ�
 | Python 3.11+ และ venv นอก Dropbox (`yowasp-yosys`, `nextpnr-himbaechel-gowin`, `apycula`) | `skills.md` §1 | 10 นาที |
 | Gowin EDA Education (มี `programmer_cli` และ `gw_sh`) | `skills.md` §2, §9 | 20 นาที |
 | ARM GCC (`arm-none-eabi-gcc`) | `skills.md` §9 | 10 นาที |
-| Claude Code (ต่อทีม) เปิดในโฟลเดอร์ repo | claude.com/claude-code | 5 นาที |
+| ผู้ช่วย AI (ต่อทีม) เปิดในโฟลเดอร์ repo | claude.com/claude-code | 5 นาที |
 | OSS CAD Suite (`iverilog`, `vvp`) สำหรับ simulation | `skills.md` §2 | 10 นาที |
 | Quarto (เฉพาะผู้สอน ถ้าจะแก้เว็บนี้) | quarto.org | 5 นาที |
 | ตรวจบอร์ด: `programmer_cli` อ่าน ID ได้ | `skills.md` §4 | 2 นาที |
@@ -31,7 +31,7 @@ title: "ผู้สอน: เตรียมเครื่องและบ�
 | `master_prst` | Peripheral ตอบและอ่านค่ากลับได้ ส่วนการอ่านระดับดิบใช้ `SYS->STATUS` บิต 5 | ยืนยันว่า peripheral ไม่ค้าง reset การอ่านบิต 5 ผ่าน console ยังรอ |
 | UART0 output บนขา 44 | USB-UART 3.3 V | รอทดสอบ |
 | vector engine (`pat_selftest`) | `socs/pattern_i2c.toml` ไฟกะพริบช้า | รอทดสอบ |
-| ADS1115 จริง | ยืนยันผังขาและ pull-up แล้วทำ [งานต่อยอดบนบอร์ดใน P05](s5_custom_chip.qmd#s5-hardware-extension) | รอทดสอบ |
+| ADS1115 จริง | ยืนยันผังขาและ pull-up แล้วทำ [งานต่อยอดบนบอร์ดใน P05](p05_custom_chip.qmd#s5-hardware-extension) | รอทดสอบ |
 
 ## ชุดอุปกรณ์ต่อทีม
 

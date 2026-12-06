@@ -1,13 +1,14 @@
 ---
 title: "P05 · Vector engine — ใบงาน"
 subtitle: "ใช้ simulation ตรวจการอ่านปกติ การจับ mismatch และการกวาด timing"
+aliases: ["s5_worksheet.html"]
 ---
 
-เปิด Claude Code แบบ **Local** ที่โฟลเดอร์เดียวกับ `skills.md` อ่าน [บทเรียน P05](s5_custom_chip.qmd) แล้วให้ทีมทำนายผล A–D ก่อนรัน ใบงานหลักใช้ผลจำลองและจบได้บนคอมพิวเตอร์
+เปิดผู้ช่วย AI ในโหมดทำงานบนเครื่อง ที่โฟลเดอร์เดียวกับ `skills.md` อ่าน [บทเรียน P05](p05_custom_chip.qmd) แล้วให้ทีมทำนายผล A–D ก่อนรัน ใบงานหลักใช้ผลจำลองและจบได้บนคอมพิวเตอร์
 
 ## P05.1 เตรียม vector และรัน testbench {#s5-1}
 
-ใช้โครง prompt จาก `skills.md` §14.4 ให้ทีมเติมสมมติฐานของตัวเอง แล้วส่งให้ Claude Code
+ใช้โครง prompt จาก `skills.md` §14.4 ให้ทีมเติมสมมติฐานของตัวเอง แล้วส่งให้ผู้ช่วย AI
 
 ```text
 [บริบท] อ่าน skills.md §12–13, components/07_pattern/README.md,
@@ -21,7 +22,7 @@ tools/i2c_vectors.py และ components/sim/tb_pattern.v
 [หลักฐาน] คำสั่งที่รัน ผลจริง ผลที่คาด และ ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
 ```
 
-คำสั่งที่ Claude ควรรายงานตาม §13 เมื่อ Python, `iverilog` และ `vvp` อยู่บน PATH
+คำสั่งที่ผู้ช่วย AI ควรรายงานตาม §13 เมื่อ Python, `iverilog` และ `vvp` อยู่บน PATH
 
 ```powershell
 powershell -File components\sim\run_pattern.ps1
@@ -57,14 +58,31 @@ generator สร้างการอ่าน config register โดยเร�
 
 ## P05.5 ตรวจว่างบหน่วยความจำพอสำหรับ SoC หรือไม่ {#s5-5}
 
-ให้ Claude ใช้ขั้น `--check` จาก `skills.md` §12 ทดสอบ manifest ปกติกับกรณีที่จงใจใช้ BSRAM เกิน โดยยังไม่ generate หรือโปรแกรมบอร์ด
+ก่อนรันเครื่องมือ ให้เปิด `components/07_pattern/rtl/pattern_apb.v` หา `AW`, `DEPTH`, `stim` และ `cap` แล้วคำนวณ **ความกว้างต่อคำ × ความลึก** ของหน่วยความจำแต่ละชุด เมื่อ `AW = 10` ความลึกคือ `DEPTH = 2^10 = 1,024` step
+
+| หน่วยความจำ | หน้าที่ | ผลคำนวณที่ควรได้ |
+|---|---|---|
+| Stimulus (`stim`, 8 บิตต่อคำ) | เก็บคำสั่งและค่าคาดของ vector ทีละ step | 8 × 1,024 = **8,192 บิต = 1 KiB** |
+| Capture (`cap`, 4 บิตต่อคำ) | เก็บระดับของสัญญาณ 4 ช่องที่อ่านได้ทีละ step | 4 × 1,024 = **4,096 บิต = 512 ไบต์** |
+| รวมต่อ engine | ความจุข้อมูลของสองชุดรวมกัน | **12,288 บิต = 1.5 KiB** |
+
+ดู `resources.bsram = 2` ใน `components/07_pattern/component.toml` ค่านี้มาจากการสังเคราะห์ที่ `AW = 10` โดย stimulus และ capture เป็นหน่วยความจำแยกกันและมีทิศทางการอ่านเขียนต่างกัน ให้นับจำนวน BSRAM จากการจัดวางหน่วยความจำและพอร์ตที่รองรับ การหารความจุรวมด้วยความจุหนึ่งก้อนอย่างเดียวจะประเมินกรณีนี้ต่ำไป
+
+### ทำนายจำนวนก้อนแล้วตรวจด้วย socgen {#p05-bsram-check}
+
+ดู `sram_kb` ใน manifest ทั้งสองไฟล์ SRAM ของ Cortex-M3 ขนาด **16 KiB** ใช้ **8 BSRAM** ตามการจัดสรรของโครงการ บวก **2 ก้อนต่อ vector engine** แล้วเทียบกับ **10 ก้อน** ของ Tang Nano 4K ก่อนให้ผู้ช่วย AI รัน `--check` ตาม `skills.md` §12
 
 ```powershell
 python tools\socgen.py socs\pattern_i2c.toml --check
 python tools\socgen.py socs\fail\bsram_overflow.toml --check
 ```
 
-**ควรเห็น:** manifest ปกติใช้ **10/10 BSRAM** คือ SRAM ของ Cortex-M3 8 ก้อนและ vector engine 2 ก้อน ตัวอย่างที่มี vector engine สองตัวใช้ **12 ก้อน** จึงรายงาน `BSRAM 12 > device 10`
+| กรณี | คำนวณก่อนรัน | ผลที่ควรเห็น |
+|---|---|---|
+| `pattern_i2c.toml` | 8 + 2 = **10 ก้อน** | **`BSRAM 10/10`** เหลือ 0 ก้อน |
+| `bsram_overflow.toml` | 8 + 2 × 2 = **12 ก้อน** | **`BSRAM 12 > device 10`** และ exit code **1** เพราะเกิน 2 ก้อน |
+
+ส่งตารางขนาดข้อมูลและจำนวน BSRAM ที่ทำนาย พร้อมบรรทัดผลจริงทั้งสองกรณี ขั้น `--check` ประเมินงบจาก manifest และ descriptor หากเปลี่ยนความกว้างหรือความลึกของ RTL ให้ตรวจจำนวนก้อนใหม่จากรายงานสังเคราะห์
 
 ## P05.6 สรุปหลักฐานสำหรับ demo {#s5-6}
 

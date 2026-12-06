@@ -1,35 +1,36 @@
 ---
 title: "P01 · Logic blink — ใบงาน"
 subtitle: "เริ่มจาก simulation แล้วทำนายและวัดคาบ LED บน Tang Nano 4K"
+aliases: ["s1_worksheet.html"]
 ---
 
-ทำ [Pre-lab](pre_lab.qmd) ก่อน แล้วเปิด Claude Code ที่โฟลเดอร์เดียวกับ `skills.md` ให้ Claude ใช้เครื่องมือผ่านคำสั่งที่คู่มือระบุและรายงานผลจริง ผู้เรียนอ่าน waveform ตรวจสูตร และวัดผลบนบอร์ด
+ทำ [Pre-lab](pre_lab.qmd) ก่อน แล้วเปิดผู้ช่วย AI ที่โฟลเดอร์เดียวกับ `skills.md` ให้ผู้ช่วย AI ใช้เครื่องมือผ่านคำสั่งที่คู่มือระบุและรายงานผลจริง ผู้เรียนอ่าน waveform ตรวจสูตร และวัดผลบนบอร์ด
 
 ## P01.1 รัน simulation ก่อนต่อบอร์ด {#s1-1}
 
-เปิด [บท Verilog testbench](verilog_testbench.qmd) แล้วส่งข้อความนี้ให้ Claude Code
+เปิด [บท Verilog testbench](verilog_testbench.qmd) แล้วส่งข้อความนี้ให้ผู้ช่วย AI
 
 ```text
 [บริบท] อ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น และ content/verilog_testbench.qmd
         Icarus Verilog (iverilog, vvp) และ GTKWave มาจาก OSS CAD Suite ตาม skills.md §2
-[เป้าหมาย] simulation ของ s1_blink ผ่าน และเห็นว่าตัวตรวจจับค่าที่ผิดได้
+[เป้าหมาย] simulation ของ p01_blink ผ่าน และเห็นว่าตัวตรวจจับค่าที่ผิดได้
 [สเปก] HALF_CYCLES = 4 ใน testbench, LED สลับทุก 4 รอบ clock
-[ขั้นตอน] 1) คัดลอก content/examples/s1_blink.v และ s1_blink_tb.v ไปที่ %TEMP%\s1_sim
+[ขั้นตอน] 1) คัดลอก content/examples/p01_blink.v และ p01_blink_tb.v ไปที่ %TEMP%\p01_sim
            แล้วรัน iverilog -g2012 และ vvp ในโฟลเดอร์นั้น (ห้ามรันใน content/examples)
         2) ในสำเนาเท่านั้น แก้บรรทัดต่อ DUT จาก .HALF_CYCLES(HALF_CYCLES) เป็น .HALF_CYCLES(5)
            ห้ามแก้ localparam HALF_CYCLES = 4 แล้วรันซ้ำ
-        3) คืนสำเนาเป็นไฟล์เดิม รันอีกรอบและบอก path ของ s1_blink.vcd
+        3) คืนสำเนาเป็นไฟล์เดิม รันอีกรอบและบอก path ของ p01_blink.vcd
         หยุดก่อน build หรือโปรแกรมบอร์ด
 [ข้อห้าม] ห้ามแก้ไฟล์ใน content/examples
 [หลักฐาน] คำสั่งและบรรทัดผลจริงทั้ง 3 รอบ จบด้วยตารางหลักฐาน
           ขั้น | คำสั่ง | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
 ```
 
-**ควรเห็น:** รอบปกติได้ `PASS: LED toggles every 4 clock cycles` และไฟล์ `s1_blink.vcd` รอบจงใจใส่เงื่อนไขผิดได้ข้อความที่มี `Cycle 4: expected LED=1, got 0` เปิด VCD รอบปกติใน GTKWave แล้ววาง markers ที่ขอบ LED ติดกัน ควรห่าง **4 รอบ clock หรือประมาณ 148.152 ns** ในตัวอย่างที่ย่อเวลา
+**ควรเห็น:** รอบปกติได้ `PASS: LED toggles every 4 clock cycles` และไฟล์ `p01_blink.vcd` รอบจงใจใส่เงื่อนไขผิดได้ข้อความที่มี `Cycle 4: expected LED=1, got 0` เปิด VCD รอบปกติใน GTKWave แล้ววาง markers ที่ขอบ LED ติดกัน ควรห่าง **4 รอบ clock หรือประมาณ 148.152 ns** ในตัวอย่างที่ย่อเวลา
 
 ## P01.2 อ่านตัวนับและทำนายก่อนวัด {#s1-2}
 
-เปิด `tn4k_hello/top.v` คู่กับ `content/examples/s1_blink.v` จดชื่อ clock, ตัวนับ, ค่าที่นำมาเปรียบเทียบ และบรรทัดที่สลับ LED
+เปิด `tn4k_hello/top.v` คู่กับ `content/examples/p01_blink.v` จดชื่อ clock, ตัวนับ, ค่าที่นำมาเปรียบเทียบ และบรรทัดที่สลับ LED
 
 | ค่าที่เห็น | ความหมาย | ตัวอย่าง |
 |---|---|---|
@@ -38,9 +39,11 @@ subtitle: "เริ่มจาก simulation แล้วทำนายแล
 
 ใช้ `N = f_clk / (2 × f_LED)` เพราะ LED ต้องสลับสองครั้งต่อคาบ **ควรได้:** ที่ 27 MHz และ LED 2 Hz, N = **6,750,000 รอบ**, ครึ่งคาบ **0.25 s**, คาบเต็ม **0.50 s** ความถี่ของ simulation แบบย่อเปลี่ยนตามจำนวนรอบที่เลือก
 
+ก่อน build ให้วาด `clk`, `bcnt`, เงื่อนไข `bcnt == HALF` และ `led` ช่วงสามขอบ clock สุดท้าย ควรเห็น `bcnt` เปลี่ยนจาก **6,749,998 → 6,749,999 → 0** และ LED สลับที่ขอบที่ทำให้ตัวนับกลับเป็น 0 ตัวนับต้องมี **23 บิต** เพราะ 22 บิตเก็บได้ถึง 4,194,303 เทียบแพตเทิร์นนี้กับ `count` และ `hit_limit` ใน VCD แบบย่อของ P01.1
+
 ## P01.3 Build baseline และตรวจการเชื่อมต่อ {#s1-3}
 
-หลัง simulation ผ่าน ให้ส่ง prompt นี้ เมื่อ build ผ่านแล้วจึงเสียบบอร์ดด้วยสาย USB-C ที่รับส่งข้อมูลได้และแจ้ง Claude ให้ตรวจ ID
+หลัง simulation ผ่าน ให้ส่ง prompt นี้ เมื่อ build ผ่านแล้วจึงเสียบบอร์ดด้วยสาย USB-C ที่รับส่งข้อมูลได้และแจ้ง ผู้ช่วย AI ให้ตรวจ ID
 
 ```text
 [บริบท] อ่าน skills.md ส่วนกฎที่ใช้ทุกขั้นและ §1–5 แล้วเปิด tn4k_hello/top.v, top.cst และ build.ps1
@@ -56,15 +59,46 @@ subtitle: "เริ่มจาก simulation แล้วทำนายแล
 
 **ควรเห็น:** build รายงาน `Built top.fs (... bytes)` พร้อมไฟล์ `top.fs` และ `top_gowin.fs` บน Windows PowerShell ข้อความ `Preparing to run …` ของ yowasp อาจขึ้นสีแดง ให้ตรวจบรรทัด `Built top.fs` และไฟล์ผลลัพธ์จากรอบนี้ ส่วนการอ่าน ID ควรได้ `0x0100981B` และไม่เขียนลงบอร์ด หากหา ID ไม่พบ ให้ตรวจสายและไดรเวอร์ FTDI ตาม [การเตรียมเครื่องของผู้สอน](instructor_setup.qmd) แล้วตรวจใหม่
 
+
+### อ่าน utilization และ timing report {#p01-build-reports}
+
+`Built top.fs` ยืนยันว่าได้ไฟล์ bitstream ให้ดู utilization เพื่อทราบว่าใช้ทรัพยากรอะไร และดู timing หลัง place & route เพื่อเช็กเส้นทางที่เครื่องมือวิเคราะห์ที่ **27 MHz** (คาบประมาณ **37.04 ns**)
+
+ให้ผู้ช่วย AI ใช้ `top.json` ที่ `build.ps1` สร้างรอบล่าสุด แล้วรัน nextpnr แบบแสดงรายงานด้วย target **27 MHz** ตัวอย่างนี้เริ่มจาก root ของ repo และเขียนรายงานลงโฟลเดอร์ชั่วคราว
+
+```powershell
+$reportDir = Join-Path $env:TEMP ("p01-report-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory $reportDir | Out-Null
+Copy-Item tn4k_hello/top.json, tn4k_hello/top.cst $reportDir
+$nextpnr = Join-Path $env:USERPROFILE '.venvs/fpga/Scripts/yowasp-nextpnr-himbaechel-gowin.exe'
+
+Push-Location $reportDir
+try {
+    & $nextpnr --json top.json --write timing_pnr.json --device GW1NSR-LV4CQN48PC7/I6 `
+        --vopt family=GW1NS-4 --vopt cst=top.cst --freq 27 --log timing.log --report timing_report.json
+    if ($LASTEXITCODE -ne 0) { throw "nextpnr failed. See $reportDir" }
+    Select-String -Path timing.log -Pattern 'Device utilisation:', 'LUT4:', 'ALU:', 'DFF:', 'BSRAM:', 'Max frequency'
+    (Get-Content timing_report.json -Raw | ConvertFrom-Json).fmax
+} finally { Pop-Location }
+```
+
+| อ่านจากรายงาน | ตัวอย่างที่ได้จาก baseline | วิธีตีความ |
+|---|---|---|
+| `Device utilisation` ใน `timing.log` | `LUT4 145/4608`, `ALU 110/3456`, `DFF 96/3456`, `BSRAM 0/10` | ตัวเลขคือใช้ไป/มีทั้งหมดตามหมวดที่เครื่องมือรายงาน `DFF` รวมวงจร LED และ UART ทั้ง design ส่วน `BSRAM 0/10` หมายถึงวงจรนี้ไม่ใช้หน่วยความจำแบบบล็อก เทียบตัวเลขจากรายงานและขั้นเดียวกันเมื่อเปลี่ยน RTL |
+| `Max frequency` บรรทัดสุดท้ายใน log หรือ `fmax` ใน JSON | `clk_IBUF_I_O: 237.64 MHz (PASS at 27.00 MHz)` | `27 MHz` คือเป้าหมาย `237.64 MHz` คือค่าที่เครื่องมือประเมินจากเส้นทาง clock นี้หลัง routing ส่วนบอร์ดยังรับ clock 27 MHz |
+| `Critical path report` | ตัวอย่างเส้นทางเริ่มจาก FF ใน `bcnt` ผ่าน logic และ routing กลับไปยัง FF | ไล่จาก source ถึง sink แล้วชี้ว่าช่วงใดเป็น logic delay และช่วงใดเป็น routing delay |
+
+**ควรเห็น:** มีทั้ง utilization และผล timing ของ clock หลักที่ตั้งไว้ 27 MHz ตัวเลข Fmax อาจต่างตาม toolchain และผล routing ให้เก็บค่าของทีม ถ้าขึ้น `FAIL` หรือไม่เห็น clock ที่ตั้งไว้ ให้รายงานตาม log และตรวจความถี่เป้าหมายก่อนสรุปผล ตัวอย่างนี้ใช้ประเมินเส้นทางที่อยู่ในรายงาน ส่วนคาบ LED จริงตรวจใน P01.4
+
 ## P01.4 โหลด SRAM และวัด LED baseline {#s1-4}
 
-เมื่อทีมพร้อมและเห็นผลตรวจ ID แล้ว ให้ Claude ใช้คำสั่งโหลด **SRAM** จาก `skills.md` §5 สำหรับ `tn4k_hello` ผู้เรียนเป็นคนสังเกต LED หรือวัดคาบด้วย [PicoScope](picoscope_waveforms.qmd#scope-led) ที่จุดวัด LED ตาม pinout
+เมื่อทีมพร้อมและเห็นผลตรวจ ID แล้ว ให้ผู้ช่วย AI ใช้คำสั่งโหลด **SRAM** จาก `skills.md` §5 สำหรับ `tn4k_hello` ผู้เรียนเป็นคนสังเกต LED หรือวัดคาบด้วย [PicoScope](picoscope_waveforms.qmd#scope-led) ที่จุดวัด LED ตาม pinout
 
 **ควรเห็น:** Gowin Programmer รายงาน `Finished.` และ LED กะพริบประมาณ **2 Hz** เมื่อนับหลายคาบ ถ้าใช้ PicoScope ให้เทียบครึ่งคาบประมาณ **0.25 s** และคาบประมาณ **0.50 s** กับคำทำนายใน P01.2 หากยังไม่มีบอร์ด ให้ส่งผล simulation และ build ก่อน พร้อมระบุขั้นวัดว่า **ยังไม่ได้รัน**
 
 ## P01.5 เปลี่ยนจังหวะ LED จาก 2 Hz เป็น 3 Hz {#s1-5}
 
-ให้ทีมคำนวณ N และ `HALF` แล้วขอให้ Claude อธิบายบรรทัดที่จะเปลี่ยน จากนั้นสร้างโฟลเดอร์ใหม่ใน `%TEMP%` และคัดลอก `top.v`, `top.cst`, `build.ps1` และ `add_fs_header.ps1` จาก `tn4k_hello` ไปด้วยกัน ใช้ค่าที่ทีมตรวจแล้วแก้ `HALF` ใน `top.v` ของสำเนา จากนั้นรัน `.\build.ps1` ในสำเนาและรายงานตำแหน่งไฟล์ผลลัพธ์ หยุดให้ทีมตรวจและอนุมัติก่อนรัน `.\build.ps1 -Sram` จากสำเนาเดียวกัน ใช้ไฟล์ต้นฉบับใน repo เป็น baseline 2 Hz
+ให้ทีมคำนวณ N และ `HALF` แล้วขอให้ผู้ช่วย AI อธิบายบรรทัดที่จะเปลี่ยน จากนั้นสร้างโฟลเดอร์ใหม่ใน `%TEMP%` และคัดลอก `top.v`, `top.cst`, `build.ps1` และ `add_fs_header.ps1` จาก `tn4k_hello` ไปด้วยกัน ใช้ค่าที่ทีมตรวจแล้วแก้ `HALF` ใน `top.v` ของสำเนา จากนั้นรัน `.\build.ps1` ในสำเนาและรายงานตำแหน่งไฟล์ผลลัพธ์ หยุดให้ทีมตรวจและอนุมัติก่อนรัน `.\build.ps1 -Sram` จากสำเนาเดียวกัน ใช้ไฟล์ต้นฉบับใน repo เป็น baseline 2 Hz
 
 **ควรได้ก่อน build:** 3 Hz ใช้ **N = 4,500,000 รอบ** และ **`HALF = 4,499,999`** จึงเขียนได้เป็น `23'd4_500_000 - 1` หลังโหลด SRAM ควรวัดคาบได้ประมาณ **0.333 s** หรือครึ่งคาบ **0.167 s** เก็บผลก่อนและหลังเปลี่ยน
 
