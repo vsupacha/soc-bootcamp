@@ -4,7 +4,7 @@ subtitle: "สร้างเฟรม UART จาก vector แล้วตร�
 aliases: ["s5_worksheet.html"]
 ---
 
-อ่าน [บทเรียน P05](p05_custom_chip.qmd) แล้วทำนายผล A–D ก่อนรัน ใบงานนี้ทำครบได้ด้วย simulation โดยใช้ vector engine ขับเฟรม UART และให้ UART RTL จาก P03 รับจริงในแบบจำลอง
+ดู [แผนภาพ SoC ในบทเรียน P05](p05_custom_chip.qmd#p05-soc-architecture) แล้วทำนายผล A–D ก่อนรัน ใบงานนี้ทำครบได้ด้วย simulation โดยใช้ vector engine ขับเฟรม UART และให้ UART RTL จาก P03 รับจริงในแบบจำลอง
 
 ## P05.1 เตรียม vector และรัน testbench {#s5-1}
 

@@ -10,6 +10,16 @@ aliases: ["s5_custom_chip.html"]
 **ผลงาน:** VCD, ผล A–D และตารางประมาณงบ BSRAM ของ SoC
 :::
 
+## โครงสร้าง SoC บน Tang Nano 4K {#p05-soc-architecture}
+
+![โครงสร้าง SoC ของ P05 บน Tang Nano 4K โดย Cortex-M3 เชื่อมผ่าน AHB และ APB2 ไปยัง SYS, vector engine และ UART](examples/p05_tang_soc_architecture.png){width=100%}
+
+บน Tang Nano 4K ตัว Cortex-M3 เป็น **hard core** ที่ฝังอยู่ในชิป เฟิร์มแวร์ใน user flash ใช้บัส AHB และ APB2 อ่านหรือเขียนรีจิสเตอร์ของ peripheral ตาม address ในภาพ
+
+ในฝั่ง FPGA fabric **LUT** ใช้เลือกรีจิสเตอร์จาก address เทียบสัญญาณกับค่าที่คาดไว้ หรือคำนวณสถานะถัดไป ส่วน **flip-flop (FF)** เก็บค่าข้ามขอบ clock เช่น ตัวนับ step ของ vector engine และ shift register ของ UART หน่วยความจำ stimulus และ capture ของ vector engine ใช้ **BSRAM** ดูวิธีคิดงบหน่วยความจำใน [P05.5](p05_worksheet.qmd#s5-5)
+
+ภาพแสดง SoC ตาม `socs/pattern_uart.toml` ส่วนใบงานจำลองเส้นทางสัญญาณจาก vector engine ไปยัง UART โดยให้ testbench ทำธุรกรรม APB แทนเฟิร์มแวร์บน Cortex-M3
+
 ## จากเฟรม UART เป็น vector
 
 P03 ใช้ UART ที่สร้าง start, data และ stop จาก `TXDATA` โดยตรง ใน P05 ทีมกำหนดระดับของสายทีละ **step** แล้วให้ vector engine เล่นตามความถี่ที่กำหนด วิธีนี้ใช้สร้างทั้งเฟรมปกติและเฟรมที่จงใจส่งผิดได้

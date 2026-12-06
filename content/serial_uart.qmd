@@ -47,6 +47,16 @@ flowchart LR
 
 **ฝั่งส่ง** รับไบต์เข้า buffer แล้ว shift ออกทีละบิตตาม baud tick **ฝั่งรับ** ตรวจขอบจาก idle ไป start แล้วสร้างจังหวะอ่านเอง ในใบงาน RX ใช้ tick ย่อย **16 ครั้งต่อบิต** และเลือก phase สำหรับอ่านหนึ่งครั้งต่อบิต ถ้า baud สองฝั่งคลาดกัน ตำแหน่งอ่านจะเลื่อนสะสมจากต้นไปท้ายเฟรม [ดูสถาปัตยกรรม UART ใน P03](p03_custom_uart.qmd#uart-architecture)
 
+### ตัวอย่างฮาร์ดแวร์ · USART ของ STM32F401 {#stm32-usart-simplified}
+
+![แผนภาพย่อ USART ของ STM32F401 ทางส่งจาก CPU ผ่าน TDR และ TX shift register ไปขา TX ทางรับจากขา RX ผ่าน RX shift register และ RDR กลับสู่ CPU โดยใช้จังหวะจาก baud generator ที่ตั้งด้วย BRR](examples/stm32f401_usart_simplified.png)
+
+- **ส่ง:** CPU เขียน `USART_DR` ผ่าน APB ข้อมูลเข้า **TDR** แล้วไปที่ TX shift register เพื่อส่งออกขา TX ทีละบิต `TXE` บอกว่า TDR พร้อมรับข้อมูลใหม่ ส่วน `TC` บอกว่าส่งเฟรมเสร็จแล้ว
+- **รับ:** สัญญาณจากขา RX ถูกสุ่มและประกอบกลับใน RX shift register จากนั้นย้ายเข้า **RDR** เมื่อ `RXNE=1` CPU จึงอ่านข้อมูลผ่าน `USART_DR`
+- **ตั้งจังหวะ:** ภาคสร้าง baud ได้ clock จาก APB และใช้อัตราหารที่ตั้งผ่าน `USART_BRR` เพื่อกำกับจังหวะทั้ง TX และ RX
+
+ภาพย่อเน้นการใช้ USART ของ STM32F401 ในโหมด asynchronous [ST RM0368, Figure 167 และหัวข้อรีจิสเตอร์ USART](https://www.st.com/resource/en/reference_manual/dm00096844-stm32f401xbc-and-stm32f401xde-advanced-arm-based-32bit-mcus-stmicroelectronics.pdf#page=509)
+
 ## อ่านเฟรม UART 8N1 {#serial-uart-frame}
 
 **8N1** หมายถึงข้อมูล 8 บิต ไม่มี parity และมี stop bit 1 บิต สาย idle เป็น 1, start เป็น 0, ข้อมูลส่งจาก **บิตต่ำสุด (LSB)** ก่อน และ stop เป็น 1
