@@ -7,7 +7,7 @@ subtitle: "ใช้ผู้ช่วย AI และ skills.md ช่วยส
 
 ใน bootcamp นี้ผู้เรียน **ไม่ได้เรียนไวยากรณ์ Verilog ทีละบท** แต่เรียนการ **ใช้ AI ช่วยสร้างชิป** อย่างเป็นขั้นตอน ทุกขั้นมีสิ่งที่ต้อง **ยืนยัน** ด้วยหลักฐานจริงก่อนไปขั้นถัดไป จนได้ SoC ที่ทีมออกแบบเองและใช้ทดสอบชิปจริงได้
 
-> **คำถามหลักของทั้ง bootcamp:** *เราจะใช้ AI สร้าง SoC เฉพาะงานของเราเองอย่างเป็นระบบได้อย่างไร แล้วใช้พิสูจน์ว่าชิปที่สื่อสารแบบอนุกรม เช่น UART, I2C ทำงานถูกต้องตามสเปก?*
+> **คำถามหลักของทั้ง bootcamp:** *เราจะใช้ AI สร้าง SoC เฉพาะงานของเราเองอย่างเป็นระบบได้อย่างไร แล้วใช้พิสูจน์ว่าอุปกรณ์ที่สื่อสารผ่าน UART ทำงานถูกต้องตามสเปก?*
 
 แนวคิดที่ใช้ตลอดทาง
 
@@ -33,7 +33,7 @@ flowchart LR
 | [P02 · Cortex-M3 blink](content/p02_soc_arch.qmd) | core / bus / memory / peripheral I/O | **blink** จาก C บน Cortex-M3 | สถาปัตยกรรม SoC และ memory map |
 | [P03 · Custom UART](content/p03_custom_uart.qmd) | core + UART ของเราบน APB2 | **hello, world** จาก UART ของเรา | การออกแบบระดับบล็อก |
 | [P04 · UART shmoo](content/p04_tunable.qmd) | core + peripheral ที่ปรับค่าได้ | แผนภาพ **shmoo** | ความไม่แน่นอนของนาฬิกาและการตอบสนอง |
-| [P05 · Vector engine](content/p05_custom_chip.qmd) | vector engine กับ ADS1115 golden model | **รายงานผล simulation A–D** + demo day | functional test / validation ของการสื่อสารอนุกรม |
+| [P05 · Vector engine](content/p05_custom_chip.qmd) | vector engine ที่สร้างเฟรมให้ UART RX | **รายงานผล simulation A–D** + demo day | functional test / validation ของการสื่อสารอนุกรม |
 
 ```{mermaid}
 flowchart LR
@@ -43,12 +43,12 @@ flowchart LR
     CHK -->|แก้| SP
     end
     CHK --> SOC["SoC ของทีม<br/>Cortex-M3 + APB2 peripherals"]
-    SOC -- "UART / I2C" --> DUT["ชิปที่ทดสอบ<br/>ADS1115 ฯลฯ"]
+    SOC -- "UART" --> DUT["อุปกรณ์ที่ทดสอบ"]
 ```
 
 ::: {.callout-note}
 ## เริ่มเรียน
-เริ่มจาก [Pre-lab: เตรียมเครื่อง](content/pre_lab.qmd) เพื่อติดตั้งและตรวจเครื่องมือ จากนั้นอ่าน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน P01](content/p01_worksheet.qmd) และ [แบบทดสอบ P01](content/p01_quiz.qmd) เมื่อเข้าสู่ P02 ให้อ่าน [การออกแบบ SoC](content/soc_design.qmd)
+เริ่มจาก [Pre-lab: เตรียมเครื่อง](content/pre_lab.qmd) เพื่อติดตั้งโปรแกรม, clone repo ด้วย Git และตรวจเครื่องมือ จากนั้นอ่าน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน P01](content/p01_worksheet.qmd) และ [แบบทดสอบ P01](content/p01_quiz.qmd) เมื่อเข้าสู่ P02 ให้อ่าน [การออกแบบ SoC](content/soc_design.qmd) และก่อน P03 ให้อ่าน [พื้นฐานการสื่อสารอนุกรม](content/serial_comm_basics.qmd)
 
 ผล LED ของ P01–P02 ยืนยันบนบอร์ดแล้ว การรับข้อความ UART ของ P01 ยังรอผลวัด ดู [สถานะการทดสอบ P03–P05](content/instructor_setup.qmd) ก่อนเริ่มใช้บอร์ดในขั้นถัดไป
 :::
@@ -56,6 +56,8 @@ flowchart LR
 ## ที่ต้องมี
 
 - บอร์ด **Sipeed Tang Nano 4K** และสาย USB-C ที่ส่งข้อมูลได้
-- คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Gowin EDA (Education), Python 3.11+ และ ARM GCC (P01 ใช้ผู้ช่วย AI ตรวจให้)
+- คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Git for Windows, Python 3.11+ และ Gowin EDA (Education) ส่วน Arm GNU Toolchain ใช้เมื่อถึง P02
 - **ผู้ช่วย AI ที่ทำงานกับไฟล์และรันคำสั่งในเครื่องได้** เช่น Codex หรือ Claude Code เปิดที่โฟลเดอร์ repo เพื่อใช้ `skills.md` (ดูกติกาใน [วิธีเรียน](content/pbl.qmd))
-- สำหรับงานต่อยอดบนบอร์ด: USB-UART 3.3 V และ ADS1115 module พร้อม pull-up ตามผังที่ผู้สอนยืนยันสำหรับ P05
+- สำหรับการวัด UART บนบอร์ด ใช้ USB-UART ลอจิก 3.3 V หรือ PicoScope ตามใบงาน
+
+หลังทำใบงาน UART แล้ว นักศึกษานำวิธีทดสอบไปออกแบบ [โครงงาน I²C สำหรับส่ง](content/pbl.qmd#i2c-project)

@@ -1,29 +1,40 @@
 ---
 title: "Pre-lab · เตรียมเครื่องก่อนเริ่ม SoC Bootcamp"
-subtitle: "ติดตั้ง Python กับ Gowin EDA ผ่านหน้าต่างโปรแกรม แล้วใช้ผู้ช่วย AI เตรียมเครื่องมือ P01"
+subtitle: "ติดตั้งเครื่องมือบน Windows, clone โครงการด้วย Git แล้วเปิดให้ผู้ช่วย AI ตรวจความพร้อม"
 ---
 
-ใช้ Windows 10/11 แบบ 64 บิต เส้นทางหลักใช้ **File Explorer, ตัวติดตั้ง Windows และผู้ช่วย AI ที่ทำงานกับโฟลเดอร์บนเครื่อง** ผู้เรียนติดตั้ง Python และ Gowin EDA เอง ส่วนผู้ช่วย AI ช่วยตรวจและตั้งค่าเครื่องมือ open-source ที่ขาด ผู้เรียนอ่านผลและอนุมัติการเปลี่ยนแปลงจากหน้าต่างของผู้ช่วย AI ได้
+ใช้ Windows 10/11 แบบ 64 บิต เริ่มจากติดตั้ง **Git for Windows, Python, Gowin EDA และแอปเดสก์ท็อปสำหรับผู้ช่วย AI** จากนั้น clone โครงการด้วย Git ผู้ช่วย AI จะตรวจและช่วยเตรียมเครื่องมือ open-source ที่ยังขาด
 
-## 1. เปิดไฟล์โครงการ
+## 1. ติดตั้งโปรแกรมบน Windows {#prelab-install}
 
-1. ใช้ ZIP ตาม revision ที่ผู้สอนแจก จาก File Explorer คลิกขวาที่ไฟล์ เลือก **Properties → Unblock** หากมีตัวเลือกนี้และเป็นไฟล์จากแหล่งที่เชื่อถือได้ แล้วเลือก **Extract All** แตกไฟล์ในโฟลเดอร์ที่เขียนได้ เช่น โฟลเดอร์ `soc-lab` ในโฟลเดอร์ผู้ใช้
-2. เปิดโฟลเดอร์ที่แตกออกมา ถ้ามีโฟลเดอร์ซ้อนให้เข้าไปจนเห็น `skills.md` อยู่ระดับเดียวกับ `tn4k_hello` และ `content` โฟลเดอร์นี้คือ **root ของ repo** ที่จะเลือกในผู้ช่วย AI
+ติดตั้งตามลำดับนี้ผ่านตัวติดตั้งของแต่ละโปรแกรม
 
-**ควรเห็น:** `skills.md`, `tn4k_hello/build.ps1` และไฟล์ตัวอย่าง `content/examples/p01_blink_tb.v` ถ้าขาดไฟล์ตัวอย่าง ให้ตรวจ revision กับผู้สอน
-
-## 2. ติดตั้ง Python และ Gowin EDA
-
-| โปรแกรม | ทำผ่านหน้าต่างโปรแกรม | ควรเห็นหลังติดตั้ง |
+| โปรแกรม | วิธีติดตั้ง | ควรเห็นหลังติดตั้ง |
 |---|---|---|
-| **Python 3.11 ขึ้นไป** | ดาวน์โหลด Windows installer แบบ 64 บิตตามรุ่นที่ผู้สอนระบุจาก [Python.org](https://www.python.org/downloads/windows/) เปิดตัวติดตั้ง เลือก **Add Python to PATH** หากมีตัวเลือก แล้วกด **Install Now** | หน้าติดตั้งเสร็จและหมายเลขเวอร์ชัน Python |
-| **Gowin EDA Education** | ดาวน์โหลดตัวติดตั้ง Windows จาก [Gowin](https://www.gowinsemi.com/en/support/download_eda/) ตามรุ่นที่ผู้สอนระบุ ติดตั้งพร้อม **Programmer** แล้วเปิด Gowin EDA จาก Start | Gowin EDA เปิดได้ และโฟลเดอร์ติดตั้งมีทั้ง `IDE` กับ `Programmer` ให้จด path ของโฟลเดอร์ที่ครอบสองโฟลเดอร์นี้ |
+| **Git for Windows** | ดาวน์โหลดตัวติดตั้งจาก [เว็บไซต์ Git](https://git-scm.com/install/windows) เลือกให้ Git ใช้ได้จาก command line และโปรแกรมอื่นด้วย และคงตัวเลือก Git GUI ไว้ถ้ามี | เปิด **Git GUI** หรือ **Git Bash** จาก Start ได้ |
+| **Python 3.11 ขึ้นไป** | ดาวน์โหลดตัวติดตั้ง Windows ตามรุ่นที่ผู้สอนระบุจาก [Python.org](https://www.python.org/downloads/windows/) ถ้าตัวติดตั้งมี **Add Python to PATH** ให้เลือกก่อนติดตั้ง | ติดตั้งสำเร็จและเห็นหมายเลขเวอร์ชัน |
+| **Gowin EDA Education** | ดาวน์โหลดตัวติดตั้ง Windows จาก [Gowin](https://www.gowinsemi.com/en/support/download_eda/) ตามรุ่นที่ผู้สอนระบุ ติดตั้งพร้อม **Programmer** | เปิด Gowin EDA ได้ และโฟลเดอร์ติดตั้งมีทั้ง `IDE` และ `Programmer` ให้จด path ของโฟลเดอร์แม่ไว้ |
+| **แอปเดสก์ท็อปสำหรับผู้ช่วย AI** | ติดตั้งแอปที่ทีมเลือกและลงชื่อเข้าใช้ แอปต้องเปิดโฟลเดอร์และรันคำสั่งบนเครื่องได้ เช่น [Claude Desktop สำหรับ Windows](https://claude.com/download) | เปิดโหมดทำงานกับโฟลเดอร์บนเครื่องได้ สำหรับ Claude Desktop ให้เปิด [แท็บ Code](https://support.claude.com/en/articles/14552382-your-first-day-in-claude-code) |
 
-## 3. เปิดผู้ช่วย AI บนเครื่องของทีม
+## 2. Clone โครงการจาก GitHub {#prelab-clone}
 
-เปิดผู้ช่วย AI ที่อ่านไฟล์และรันคำสั่งบนเครื่องได้ เช่น **Codex** หรือ **Claude Code** แล้วเลือกโฟลเดอร์ที่เห็น `skills.md` จากขั้นที่ 1 ให้ทำงานกับไฟล์บนเครื่องของทีม เพื่อให้ใช้เครื่องมือ build และ USB ของเครื่องนี้ได้ หากเพิ่งติดตั้ง Python ให้ปิดและเปิดโปรแกรมที่ใช้ใหม่เพื่ออ่าน PATH ล่าสุด
+1. เปิด **Git GUI** จาก Start แล้วเลือก **Clone Existing Repository**
+2. ใส่ **Source Location** เป็น `https://github.com/vsupacha/soc-bootcamp.git` หากผู้สอนกำหนด repo หรือ fork ของทีม ให้ใช้ URL ที่ได้รับ
+3. ใส่ **Target Directory** เป็น path ของโฟลเดอร์ใหม่ เช่น `C:\Users\ชื่อผู้ใช้\soc-lab\soc-bootcamp` แล้วกด **Clone**
 
-**ควรเห็น:** ชื่อโฟลเดอร์โครงการอยู่ในหน้าต่างของผู้ช่วย AI และ ผู้ช่วย AI อ่าน `skills.md` จากโฟลเดอร์นั้นได้ ตรวจ path ที่ผู้ช่วย AI รายงานก่อนให้แก้ไฟล์หรือตั้งค่าเครื่อง
+**ทางเลือกเมื่อไม่มี Git GUI:** เปิด Git Bash ในโฟลเดอร์แม่ที่ต้องการเก็บโครงการ แล้วรันคำสั่งเดียวนี้
+
+```bash
+git clone https://github.com/vsupacha/soc-bootcamp.git
+```
+
+**ควรเห็น:** โฟลเดอร์ `soc-bootcamp` มี `skills.md`, `tn4k_hello/build.ps1` และ `content/examples/p01_blink_tb.v` โฟลเดอร์ที่มี `skills.md` คือ root ของ repo หาก clone ไว้แล้วให้เปิดโฟลเดอร์เดิม และเทียบ branch หรือ commit กับที่ผู้สอนกำหนด
+
+## 3. เปิดโฟลเดอร์ repo ในแอปผู้ช่วย AI {#prelab-open-project}
+
+เปิดแอปที่ติดตั้งไว้ เลือกการทำงานบนเครื่อง แล้วเปิดโฟลเดอร์ `soc-bootcamp` จากขั้นที่ 2 ตัวอย่างใน Claude Desktop ให้เริ่มงานจากแท็บ **Code** แล้วเลือกโฟลเดอร์ที่ clone ไว้ หากเปิดแอปค้างตั้งแต่ก่อนติดตั้ง Git หรือ Python ให้ปิดแล้วเปิดใหม่เพื่อให้เห็น PATH ล่าสุด
+
+**ควรเห็น:** แอปแสดงโฟลเดอร์ที่เลือก และผู้ช่วย AI อ่าน `skills.md` กับรันคำสั่งตรวจ Git ในโฟลเดอร์นั้นได้
 
 ## 4. ให้ผู้ช่วย AI ตรวจและเตรียมเครื่องมือ
 
@@ -32,8 +43,11 @@ subtitle: "ติดตั้ง Python กับ Gowin EDA ผ่านหน�
 ```text
 นี่คือ Pre-lab P01 บน Windows ให้เริ่มจากอ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น
 และ §1–2 แล้วใช้คำสั่งติดตั้งและตรวจจากคู่มือนั้น
-ตรวจว่า repo นี้มี tn4k_hello/build.ps1 กับ content/examples/p01_blink_tb.v
-Python และ Gowin EDA Education ติดตั้งเองแล้ว Gowin อยู่ที่ [โฟลเดอร์ติดตั้ง Gowin]
+ตรวจ git --version, git status --short --branch, git remote get-url origin และ git log -1 --oneline
+รายงาน path ของ repo, branch, origin และ commit ปัจจุบันเพื่อให้ทีมเทียบกับที่ผู้สอนกำหนด
+ตรวจว่า repo นี้มี skills.md, tn4k_hello/build.ps1 และ content/examples/p01_blink_tb.v
+ทีมติดตั้ง Git for Windows, Python, Gowin EDA Education และแอปผู้ช่วย AI แล้ว
+Gowin อยู่ที่ [โฟลเดอร์ติดตั้ง Gowin]
 
 ตรวจเวอร์ชัน Python, การใช้ tomllib และไฟล์ gw_sh.exe กับ programmer_cli.exe
 ตรวจว่ามี yowasp-yosys, yowasp-nextpnr-himbaechel-gowin และ apycula
@@ -49,16 +63,17 @@ Python และ Gowin EDA Education ติดตั้งเองแล้ว 
 รายงานเครื่องมือ | คำสั่งตรวจ | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
 ```
 
-**ก่อนอนุมัติ:** OSS CAD Suite มีขนาดประมาณ **580 MB** ดาวน์โหลดจาก releases ของ `github.com/YosysHQ/oss-cad-suite-build` เท่านั้น **หลังตั้ง GOWIN_HOME หรือ PATH แบบถาวร** ให้ปิดแล้วเปิด PowerShell และ ผู้ช่วย AI ใหม่ หน้าต่างที่เปิดค้างไว้จะไม่เห็นค่าใหม่ และ `run.ps1` จะหา Gowin ไม่เจอ ข้อความสีแดง `Preparing to run …` จาก yowasp เป็นเรื่องปกติ ให้ดูบรรทัด `Built top.fs` เป็นหลัก
+**ก่อนอนุมัติ:** OSS CAD Suite มีขนาดประมาณ **580 MB** ดาวน์โหลดจาก releases ของ `github.com/YosysHQ/oss-cad-suite-build` เท่านั้น **หลังตั้ง GOWIN_HOME หรือ PATH แบบถาวร** ให้ปิดแล้วเปิด PowerShell และแอปผู้ช่วย AI ใหม่ หน้าต่างที่เปิดค้างไว้จะไม่เห็นค่าใหม่ และ `run.ps1` จะหา Gowin ไม่เจอ ข้อความสีแดง `Preparing to run …` จาก yowasp เป็นเรื่องปกติ ให้ดูบรรทัด `Built top.fs` เป็นหลัก
 
 | รายการที่ผู้ช่วย AI ตรวจ | ผลที่ควรเห็น |
 |---|---|
+| Git และโฟลเดอร์โครงการ | `git --version` แสดงเวอร์ชัน `git status --short --branch` แสดง branch เช่น `main` และ `git remote get-url origin` ตรงกับ repo หรือ fork ที่ผู้สอนกำหนด ให้จด commit จาก `git log -1 --oneline` ไว้กับผลตรวจ |
 | `python --version` และทดสอบ import `tomllib` | Python 3.11 ขึ้นไปและข้อความ `tomllib OK` หรือผล import ที่สำเร็จ |
 | Path ของ Gowin | พบ `IDE\bin\gw_sh.exe` และ `Programmer\bin\programmer_cli.exe` ใน path ที่ทีมติดตั้ง |
 | ชุด build ใน venv | พบทั้งสามแพ็กเกจ และเรียก Yosys รายงานเวอร์ชันได้ |
 | `iverilog -V` / `vvp -V` และค้นหา GTKWave | ตัวจำลองรายงานเวอร์ชัน และพบโปรแกรม GTKWave หรือระบุว่าต้องเปิด VCD บนเครื่องแล็บ |
 
-ถ้า ผู้ช่วย AI ขออนุมัติ ให้ดูชื่อเครื่องมือ แหล่งดาวน์โหลด และตำแหน่งติดตั้งก่อนกดอนุมัติ สำหรับ P02 ให้ผู้ช่วย AI ตรวจหรือช่วยเตรียม **Arm GNU Toolchain** รุ่น `arm-none-eabi` ตาม `skills.md` §9 เมื่อถึงงาน firmware ส่วน PicoScope ใช้โปรแกรมที่เครื่องแล็บเตรียมไว้ หรือเปิดตัวติดตั้ง [PicoScope 7 T&M](https://www.picotech.com/downloads) ผ่าน Windows เมื่อจำเป็นต้องใช้เครื่องของทีม
+ถ้าผู้ช่วย AI ขออนุมัติ ให้ดูชื่อเครื่องมือ แหล่งดาวน์โหลด และตำแหน่งติดตั้งก่อนกดอนุมัติ สำหรับ P02 ให้ผู้ช่วย AI ตรวจหรือช่วยเตรียม **Arm GNU Toolchain** รุ่น `arm-none-eabi` ตาม `skills.md` §9 เมื่อถึงงาน firmware ส่วน PicoScope ใช้โปรแกรมที่เครื่องแล็บเตรียมไว้ หรือเปิดตัวติดตั้ง [PicoScope 7 T&M](https://www.picotech.com/downloads) ผ่าน Windows เมื่อจำเป็นต้องใช้เครื่องของทีม
 
 อ้างอิงเครื่องมือ [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build/releases) และ [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
 

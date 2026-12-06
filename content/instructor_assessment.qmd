@@ -12,9 +12,11 @@ title: "ผู้สอน: ตารางเวลาและการปร�
 |---|---|---|---|
 | 1 | เปิดคำถามหลัก, แบ่งทีม, วงรอบ skills.md, P01 | P01 (นาฬิกา, NCO) + P02 เริ่ม | logic blink + ตาราง ppm |
 | 2 | P02: memory map, bus, blink จาก C | P03: register map, APB, simulation | blink จาก C + ผล sim ของ UART |
-| 3 | P03: socgen + hello, world บนบอร์ด | P04: shmoo UART / I2C | hello, world + shmoo |
-| 4 | P05: vector engine ใน sim, manifest ของทีม | P05: ต่อชิปจริง functional + tVD | ข้อมูลดิบ + ร่างรายงาน |
+| 3 | P03: socgen + hello, world บนบอร์ด | P04: shmoo UART | hello, world + shmoo |
+| 4 | P05: vector engine ใน sim, manifest ของทีม | P05: ตรวจเฟรม UART ผิดและงบ BSRAM | ข้อมูลดิบ + ร่างรายงาน |
 | 5 | P05: ทบทวนโดยเพื่อน แก้รายงาน | Demo day + สะท้อนคิด | รายงานฉบับสุดท้าย + สาธิต |
+
+นักศึกษาทำ [โครงงาน I²C สำหรับส่ง](pbl.qmd#i2c-project) แยกจากใบงาน UART ตารางนี้ใช้สำหรับกิจกรรมใน bootcamp
 
 ## เกณฑ์ประเมิน (rubric)
 

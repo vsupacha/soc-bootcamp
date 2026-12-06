@@ -27,6 +27,18 @@ website:
           - href: content/verilog_intro.qmd
           - href: content/verilog_testbench.qmd
           - href: content/soc_design.qmd
+      - text: "การสื่อสารอนุกรม"
+        menu:
+          - href: content/serial_comm_basics.qmd
+            text: "ภาพรวม"
+          - href: content/serial_uart.qmd
+            text: "UART"
+          - href: content/serial_i2c.qmd
+            text: "I²C"
+          - href: content/serial_spi.qmd
+            text: "SPI"
+          - href: content/serial_i2s.qmd
+            text: "I²S"
       - text: 5 ขั้น
         menu:
           - href: content/p01_dev_tools.qmd
@@ -68,6 +80,18 @@ website:
           - content/verilog_intro.qmd
           - content/verilog_testbench.qmd
           - content/soc_design.qmd
+      - section: "การสื่อสารอนุกรม"
+        contents:
+          - href: content/serial_comm_basics.qmd
+            text: "ภาพรวม"
+          - href: content/serial_uart.qmd
+            text: "UART"
+          - href: content/serial_i2c.qmd
+            text: "I²C"
+          - href: content/serial_spi.qmd
+            text: "SPI"
+          - href: content/serial_i2s.qmd
+            text: "I²S"
       - section: "5 ขั้นสู่ชิปทดสอบ"
         contents:
           - section: "P01 · Logic blink"

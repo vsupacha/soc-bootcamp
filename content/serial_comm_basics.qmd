@@ -1,0 +1,21 @@
+---
+title: "พื้นฐานการสื่อสารอนุกรม"
+subtitle: "อ่านขาสัญญาณ จังหวะ และตัวอย่างการรับส่งข้อมูลของ UART, I²C, SPI และ I²S"
+---
+
+## ข้อมูลเดินทางอย่างไร
+
+การสื่อสารอนุกรมส่งข้อมูลทีละบิตตามเวลา ตัวส่งแปลงไบต์เป็นลำดับระดับลอจิก ส่วนตัวรับต้องรู้ว่าเฟรมเริ่มเมื่อไร ควรอ่านแต่ละบิตเมื่อไร และต้องประกอบบิตกลับเป็นไบต์ในลำดับใด
+
+ระบบแบบ **synchronous** มีสัญญาณ clock ให้ตัวรับใช้อ้างอิงจังหวะอ่าน ส่วน **UART แบบ asynchronous** ส่งข้อมูลโดยไม่มีสาย clock ร่วม ตัวส่งและตัวรับตั้ง baud rate กับรูปแบบเฟรมให้ตรงกัน แล้วตัวรับใช้ขอบ start ตั้งจังหวะของแต่ละเฟรม
+
+## เลือกอ่านตามโปรโตคอล
+
+| หัวข้อ | สัญญาณหลัก | ตัวอย่าง |
+|---|---|---|
+| [UART](serial_uart.qmd){#serial-uart} | TX, RX และ GND | [อ่านเฟรม 8N1 ของ `H`](serial_uart.qmd#serial-uart-frame){#serial-uart-frame} |
+| [I²C](serial_i2c.qmd){#serial-i2c} | SDA และ SCL | [เขียน register pointer แล้วอ่านกลับด้วย repeated START](serial_i2c.qmd#serial-i2c-register-read){#serial-i2c-register-read} |
+| [SPI](serial_spi.qmd){#serial-spi} | SCK, MOSI, MISO และ CS | [ส่ง 2 ไบต์ในช่วง CS เดียวกัน](serial_spi.qmd#serial-spi-example){#serial-spi-example} |
+| [I²S](serial_i2s.qmd){#serial-i2s} | BCLK, WS และ SD | [อ่านขอบ WS และคำนวณ bit clock สำหรับสเตอริโอ](serial_i2s.qmd#serial-i2s-example){#serial-i2s-example} |
+
+เริ่มจาก [UART](serial_uart.qmd) ก่อนทำ P03–P05 ส่วน I²C ใช้เป็นพื้นฐานสำหรับ [โครงงานนักศึกษา](pbl.qmd#i2c-project)

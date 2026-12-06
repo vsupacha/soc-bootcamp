@@ -67,14 +67,15 @@ format:
 
 # Pre-lab · เตรียมเครื่อง
 
-**ทีมทำเอง:** ติดตั้ง Python 3.11+ และ Gowin EDA Education (พร้อม Programmer) แล้วเปิด ผู้ช่วย AI ที่โฟลเดอร์ที่มี `skills.md`
+**ทีมทำเอง:** ติดตั้ง Git for Windows, Python 3.11+, Gowin EDA Education พร้อม Programmer และแอปเดสก์ท็อปสำหรับผู้ช่วย AI ที่เลือก เช่น Claude Desktop จากนั้น clone `https://github.com/vsupacha/soc-bootcamp.git` ผ่าน Git GUI แล้วเปิดโฟลเดอร์ที่มี `skills.md` ในแอป ดูขั้นตอนใน [Pre-lab](https://vsupacha.github.io/soc-bootcamp/content/pre_lab.html)
 
 ## Prompt อ้างอิง
 
 ```text
 นี่คือ Pre-lab P01 บน Windows ให้เริ่มจากอ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น
 และ §1–2 แล้วใช้คำสั่งติดตั้งและตรวจจากคู่มือนั้น
-ตรวจว่า repo นี้มี tn4k_hello/build.ps1 กับ content/examples/p01_blink_tb.v
+ตรวจ git --version, git status --short --branch และ git remote get-url origin
+ตรวจว่า repo นี้มี skills.md, tn4k_hello/build.ps1 และ content/examples/p01_blink_tb.v
 Python และ Gowin EDA Education ติดตั้งเองแล้ว Gowin อยู่ที่ [โฟลเดอร์ติดตั้ง Gowin]
 
 ตรวจเวอร์ชัน Python, การใช้ tomllib และไฟล์ gw_sh.exe กับ programmer_cli.exe
@@ -274,10 +275,9 @@ LED 1 Hz ต้องใช้ `HALF = 13,499,999` ซึ่งเกิน 23 �
 ผู้ช่วย AI รันจาก root ของ repo ด้วย Verilog 2005 (testbench ใช้ task ชื่อ `expect`) และเขียนไฟล์ `.vvp` ลง `%TEMP%`
 
 ```powershell
-iverilog -g2005 -s tb_apb -o $env:TEMP\socbc_tb_apb.vvp `
+iverilog -g2005 -DUART_ONLY -s tb_apb -o $env:TEMP/socbc_tb_apb.vvp `
   components/sim/tb_apb.v components/01_sys/rtl/sys_apb.v `
-  components/03_uart_tester/rtl/uart_apb.v components/04_i2c_tester/rtl/i2ct_apb.v `
-  i2c_tester/rtl/i2c_tester.v i2c_tester/rtl/ads1115_model.v
+  components/03_uart_tester/rtl/uart_apb.v
 vvp -n $env:TEMP\socbc_tb_apb.vvp
 ```
 
@@ -381,52 +381,36 @@ if (fails == 0 && uartx_puts(UART_A, "hello, world\r\n") != 0) {
 ## P05.1 Prompt อ้างอิง
 
 ```text
-[บริบท] อ่าน skills.md §12–13, components/07_pattern/README.md,
-        tools/i2c_vectors.py และ components/sim/tb_pattern.v
-[เป้าหมาย] ยืนยันว่า vector engine อ่าน ADS1115 golden model ได้
-           และจับค่าคาดที่จงใจให้ผิดได้
-[สเปก] B: อ่าน config register ได้ 0x8583, C: ผิดหนึ่ง step,
-       D: เลื่อน tVD ทีละ 40 รอบ clock แล้วกวาด phase 0–15
-[ขั้นตอน] จาก root ของ repo ใช้คำสั่งรัน simulation ตาม skills.md §13
-          เก็บ log A–D และบรรทัด Result ระบุว่าข้อมูลชุดใดมาจาก loopback หรือ model
-[ขอบเขต] ใช้ Python generator และ RTL เดิม รันเฉพาะ simulation
-[หลักฐาน] คำสั่งที่รัน ผลจริง ผลที่คาด และ ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
-```
-
-```powershell
-powershell -File components\sim\run_pattern.ps1
+[บริบท] อ่าน skills.md §12–13 และ content/p05_worksheet.qmd
+[เป้าหมาย] ตรวจเฟรม UART ปกติ ค่าคาดผิด และ stop bit ต่ำ
+[สเปก] 115200 baud, 8N1, ส่ง 0xA5 แบบ LSB-first, 4 step ต่อบิต
+[ขั้นตอน] รัน p05_uart_vector_tb ตามใบงาน P05.1 แล้วตรวจ manifest ตาม P05.5
+[ขอบเขต] ใช้ RTL เดิม รัน simulation และ manifest check
+[หลักฐาน] คำสั่ง ผล A–D และ VCD พร้อมข้อสรุป
 ```
 
 ## ผลที่คาด A–D
 
 | กรณี | ผลที่คาด |
 |---|---|
-| ID | `ID = 50415447` |
-| A loopback | `A loopback: fails=1 first_fail_step=2` (ตั้งใจให้ผิด, นับจาก 0) |
-| B อ่านปกติ | `B I2C read 0x8583 (200 steps): status=00000006 fails=0 -> PASS` |
-| C ค่าคาดผิด | `C corrupted expectation: fails=1 first_fail_step=125 -> caught` |
+| A ตรวจ ID และจำนวน step | `PATG ID=50415447`, 40 step ต่อเฟรม |
+| B เฟรมปกติ | `PAT_STATUS=06 fails=0`, `UART_STATUS=20 RXDATA=a5` |
+| C ค่าคาดผิด | `fails=1 FIRST_FAIL=18 mask=2`, `UART_STATUS=20 RXDATA=a5` |
+| D ส่ง stop bit ต่ำ | `PAT_STATUS=06 fails=0`, `UART_STATUS=a0 RXDATA=a5` |
 | ท้าย log | `Result: 0 error(s)` |
-
-ตาราง D (ทีมเทียบเอง เพราะไม่ได้รวมในตัวนับ error)
-
-| tVD (รอบ clock) | phase 0–15 | phase แรกที่ผ่าน |
-|---:|---|---:|
-| 0 | `################` | 0 |
-| 40 | `..##############` | 2 |
-| 80 | `.....###########` | 5 |
-| 120 | `.......#########` | 7 |
-| 160 | `................` | ไม่มี |
 
 ## P05.5 งบหน่วยความจำ
 
+Stimulus 8 × 1,024 = 8,192 บิต, capture 4 × 1,024 = 4,096 บิต รวม 1.5 KiB ต่อ engine ใช้ 2 BSRAM ตาม descriptor
+
 ```powershell
-python tools\socgen.py socs\pattern_i2c.toml --check
-python tools\socgen.py socs\fail\bsram_overflow.toml --check
+python tools/socgen.py socs/pattern_uart.toml --check
+python tools/socgen.py socs/fail/bsram_overflow.toml --check
 ```
 
 | Manifest | ผลที่คาด |
 |---|---|
-| `pattern_i2c` | BSRAM **10/10** (SRAM ของ M3 8 ก้อน + vector engine 2 ก้อน) |
+| `pattern_uart` | **BSRAM 10/10** (M3 8 ก้อน + vector engine 2 ก้อน) |
 | `bsram_overflow` | `ERROR BSRAM 12 > device 10` |
 
 {{< pagebreak >}}

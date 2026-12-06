@@ -9,12 +9,12 @@ title: "แหล่งอ้างอิงและไฟล์ใน repo"
 | `skills.md` | คู่มือติดตั้งและใช้งานทั้งหมด (ใช้เป็น skill ของผู้ช่วย AI ได้) |
 | `components/` | ส่วนประกอบ generic: register map, RTL, ไดรเวอร์, self-test |
 | `components/GENERIC_SOC.md` | ผลประเมินการสร้าง MCU จากส่วนประกอบ (ตัวเลข LUT/FF/Fmax) |
-| `tools/socgen.py`, `socs/` | ตัวสร้าง SoC และ manifest ตัวอย่าง (`hello_uart` P03, `uart3`/`i2c2_uart` P04, `pattern_i2c` P05) |
-| `components/07_pattern/`, `tools/i2c_vectors.py` | vector engine และตัวสร้าง vector I2C (P05) |
-| `components/sim/run_pattern.ps1` | สร้าง vector แล้วรัน simulation ของ vector engine |
+| `tools/socgen.py`, `socs/` | ตัวสร้าง SoC และ manifest ตัวอย่าง (`hello_uart` P03 และ `pattern_uart` P05) |
+| `components/07_pattern/`, `content/examples/p05_uart_vector_tb.v` | vector engine และ testbench UART ของ P05 |
+| `tools/i2c_vectors.py`, `components/sim/run_pattern.ps1` | ตัวอย่างวิศวกรรมอ้างอิงสำหรับ I²C แยกจากใบงาน UART |
 | `course/custom_peripherals.md` | บทเรียนละเอียด: peripheral บน APB2 + ไดรเวอร์ C |
 | `course/mcu_components.md` | memory map, IRQ, ขา และ bank แรงดันของ Tang Nano 4K |
-| `tn4k_hello/`, `m3_blink/`, `i2c_tester/` | โปรเจกต์ที่ทดสอบบนบอร์ดแล้ว |
+| `tn4k_hello/`, `m3_blink/` | ตัวอย่าง LED blink และ UART ของบทเรียน |
 
 ## แหล่งภายนอก
 

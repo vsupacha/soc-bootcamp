@@ -1,4 +1,5 @@
-// APB testbench for the generic components: sys_apb, uart_apb (loopback, ppm x phase), i2ct_apb (model).
+// APB testbench for SYS, UART loopback and shmoo, and the I2C model.
+// Compile with -DUART_ONLY for the SYS/UART worksheet path.
 `timescale 1ns/1ps
 module tb_apb;
     reg clk = 0, rst_n = 0;
@@ -8,7 +9,7 @@ module tb_apb;
     reg [2:0] sel = 0;                               // 1 sys, 2 uart, 3 i2ct
     wire [31:0] rd_sys, rd_uart, rd_i2c;
     wire [31:0] prdata = sel == 1 ? rd_sys : sel == 2 ? rd_uart : rd_i2c;
-    wire irq_s, irq_u, irq_i, tx, sl, dl; wire [3:0] dbg;
+    wire irq_s, irq_u, tx; wire [3:0] dbg;
     integer errors = 0;
 
     sys_apb  #(.SLOT(1)) u_sys (.pclk(clk), .rst_n(rst_n), .psel(psel && sel==1), .penable(penable), .pwrite(pwrite),
@@ -17,9 +18,14 @@ module tb_apb;
     uart_apb #(.SLOT(2)) u_uart (.pclk(clk), .rst_n(rst_n), .psel(psel && sel==2), .penable(penable), .pwrite(pwrite),
         .paddr(paddr), .pwdata(pwdata), .pstrb(pstrb), .prdata(rd_uart), .pready(), .pslverr(), .irq(irq_u),
         .tx(tx), .rx(1'b1));
+`ifndef UART_ONLY
+    wire irq_i, sl, dl;
     i2ct_apb #(.SLOT(3)) u_i2c (.pclk(clk), .rst_n(rst_n), .psel(psel && sel==3), .penable(penable), .pwrite(pwrite),
         .paddr(paddr), .pwdata(pwdata), .pstrb(pstrb), .prdata(rd_i2c), .pready(), .pslverr(), .irq(irq_i),
         .scl_low(sl), .scl_in(1'b1), .sda_low(dl), .sda_in(1'b1));
+`else
+    assign rd_i2c = 32'b0;
+`endif
 
     task wr(input [2:0] s, input [7:0] a, input [31:0] d); begin
         @(posedge clk); sel <= s; psel <= 1; pwrite <= 1; paddr <= a; pwdata <= d;
@@ -60,6 +66,7 @@ module tb_apb;
             end
             $write("\n");
         end
+`ifndef UART_ONLY
         // ---- i2c tester with model ----
         expect(3, 8'h00, 32'h4932_4354, "I2CT ID");
         wr(3, 8'h04, 32'h20);                         // MODEL_EN
@@ -72,6 +79,7 @@ module tb_apb;
         d = 0; while (!d[1]) rd(3, 8'h08, d);
         if (d[2] || !d[3]) begin errors = errors + 1; $display("FAIL I2CT wrong address: status %h", d); end
         else $display("ok   I2CT wrong address -> NACK");
+`endif
         $display("Result: %0d error(s)", errors);
         $finish;
     end

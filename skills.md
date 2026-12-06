@@ -32,9 +32,9 @@ Each stage ends when the team has **evidence**, not when the AI assistant says i
 | P02 basic SoC | core / bus / memory / GPIO | M3 blink from C; memory map from `blink.map` | 9 | `content/p02_worksheet.qmd` |
 | P03 customized SoC | core + own UART on APB2 | APB testbench; slow blink (`socs/hello_uart.toml` self-test), "hello, world" from `UART_A` | 11, 12 | `content/p03_worksheet.qmd` |
 | P04 tunable peripherals | timing values are registers | UART RX ppm × sample-phase shmoo in simulation (section 11.7); board shmoo and I2C `MODEL_TVD` × `T_SMP` later | 10, 11 | `content/p04_worksheet.qmd` |
-| P05 full custom chip | SoC built for the test, vector engine | vector engine A–D in simulation, BSRAM budget with `--check` (`socs/pattern_i2c.toml`); real ADS1115 later | 12, 13 | `content/p05_worksheet.qmd` |
+| P05 full custom chip | SoC built for the test, vector engine | UART vector engine A–D in simulation, BSRAM budget with `--check` (`socs/pattern_uart.toml`) | 12, 13 | `content/p05_worksheet.qmd` |
 
-The worksheets hold the prompts in Thai, in the six-part form of section 14. Section 14.4 has the same prompts in English.
+The in-class P01–P05 worksheets focus on UART. Use the Thai worksheets as the learner prompt source; I2C is a separate student project. Section 14.4 gives English prompts.
 
 ### Rules for the AI assistant in every stage
 
@@ -579,6 +579,10 @@ Any serial bus is a sequence of pin states. The vector engine plays one **step**
 | 2 `E0` | release | expect 0 |
 | 3 `E1` | release | expect 1 |
 
+**P05 worksheet:** use `content/p05_worksheet.qmd` for UART vectors, the runnable UART-only testbench and the `pattern_uart` budget.
+
+### Engineering reference for the I2C project
+
 **1. Make vectors.** For I2C, ch0 = SCL and ch1 = SDA. Master bits drive SDA, and slave bits are checked at one chosen phase:
 ```powershell
 python tools\i2c_vectors.py --phases 16 --sample 7 --c i2c_vec.h
@@ -653,7 +657,7 @@ The support fades so that by P05 the team writes and defends its own prompts. Th
 | P02 | The prompt with blanks | The blanks: goal numbers, what to look up in the `.map` |
 | P03 | Context, steps, don't, evidence | The **spec** (pins, baud, message, expected console output) |
 | P04 (simulation) | Context, steps, scope, evidence | **Goal and spec** (what the shmoo must show, ppm range and step, phases, pass rule) |
-| P05 (simulation) | Context, goal, steps, scope, evidence | The **spec** (expected read value, the step that must fail, phase shift) |
+| P05 (simulation) | Context, goal, steps, scope, evidence | The **spec** (UART frame, failing step, expected vector and UART status) |
 | P04–P05 on the board | Nothing, only the structure | Everything. Teams swap prompts and review them with 14.5 before running them. |
 
 ### 14.4 Stage prompts (checked against the repo)
@@ -708,7 +712,7 @@ For P01.5 (3 Hz), copy `top.v`, `top.cst`, `build.ps1` and `add_fs_header.ps1` t
 [Goal] "hello, world" leaves OUR UART (UART_A), not the M3's UART0.
 [Spec] <team: tx pin, rx pin, baud, message, how often, expected console table rows>
 [Steps] 1) python tools\socgen.py socs\hello_uart.toml --check. Show the slot/address/pin table.
-        2) Simulate components/sim/tb_apb.v with iverilog. Give the exact command and the "error(s)" line.
+        2) Simulate components/sim/tb_apb.v with -DUART_ONLY as shown in P03.2. Give the exact command and the "error(s)" line.
         3) Stop. When we agree, run python tools\socgen.py socs\hello_uart.toml
            (if soc_builds\hello_uart\ exists, ask first: it overwrites fw\main.c).
         4) In soc_builds\hello_uart\fw\main.c, after the self-test, send the message with uartx_puts(UART_A, ...).
@@ -725,7 +729,7 @@ For P01.5 (3 Hz), copy `top.v`, `top.cst`, `build.ps1` and `add_fs_header.ps1` t
           and components/sim/tb_apb.v.
 [Goal] <team: what the RX pass window must show, e.g. vs clock error and sample point>
 [Spec] <team: TX baud, ppm range and step, phases, bytes per point, pass rule>
-[Steps] Run the Icarus command of §11.7 (same as P03.2) from the repo root.
+[Steps] Run the Icarus command in the P03.2 worksheet with -DUART_ONLY from the repo root.
         If Icarus is missing, say which step is missing and use the pre-lab check.
 [Don't] Use the existing testbench and RTL; simulation only.
 [Evidence] Copy the shmoo header, all 13 rows and the Result line from stdout.
@@ -733,19 +737,18 @@ For P01.5 (3 Hz), copy `top.v`, `top.cst`, `build.ps1` and `add_fs_header.ps1` t
 ```
 On the board later, the team writes the whole prompt: `uartx_set_rx_ppm(u, baud, ppm)` sets the RX offset and results print on the console, so a USB-UART dongle is needed.
 
-**P05, vector engine in simulation (team writes the spec)**
+**P05, UART vector engine in simulation**
 ```text
-[Context] Read skills.md §12–13, components/07_pattern/README.md, tools/i2c_vectors.py
-          and components/sim/tb_pattern.v.
-[Goal] The vector engine reads the ADS1115 golden model, and catches an expectation we made wrong on purpose.
-[Spec] <team: the expected read value, the step expected to fail, the phase shift>
-[Steps] From the repo root, run the simulation of §13 (run_pattern.ps1). Keep log lines A–D and the Result line,
-        and say which data come from loopback and which from the model. Then run the two --check commands of §13.
-[Don't] Use the existing Python generator and RTL; simulation and --check only.
-[Evidence] Commands, actual and expected output, PASS / FAIL / NOT RUN.
+[Context] Read skills.md §12–13 and content/p05_worksheet.qmd.
+[Goal] Compare a normal UART frame, an incorrect expectation and a low stop bit.
+[Spec] <team: baud rate, payload, steps per bit, failing step and expected status>
+[Steps] From the repo root, follow P05.1 to run p05_uart_vector_tb and save the VCD.
+        Follow P05.5 for the two --check commands.
+[Don't] Use the existing RTL; simulation and manifest checks only.
+[Evidence] Commands, A–D log, VCD and an explanation of PAT_STATUS vs UART_STATUS.
 ```
 
-For a full custom tester on the board (team writes everything; review with 14.5 before running), starting points, not a prompt:
+For the separate I2C student project, the team defines the spec and writes its own prompt. Engineering references:
 - Read skills.md §12–13, `components/07_pattern/README.md`, `tools/i2c_vectors.py` and `socs/pattern_i2c.toml`.
 - `i2c_vectors.py` makes a register **read** (`--phases`, `--sample`, `--expect`). A write and the fault vectors (NACK, SCL glitch, missing STOP) do not exist yet. If your prompt asks the AI assistant to add them, also ask for a simulation that proves them against the golden model and a deliberately wrong expectation.
 - Expected values come from the ADS1115 datasheet, not from the AI assistant. Note that the golden model's OS bit is not the real chip's.

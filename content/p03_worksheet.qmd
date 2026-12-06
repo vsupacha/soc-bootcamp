@@ -4,7 +4,7 @@ subtitle: "อ่าน register map ตรวจจังหวะ APB แล�
 aliases: ["s3_worksheet.html"]
 ---
 
-เปิดผู้ช่วย AI ในโหมดทำงานบนเครื่อง ที่โฟลเดอร์เดียวกับ `skills.md` และใช้ UART RTL กับ driver ที่มีอยู่ ดู [สถาปัตยกรรม UART ในบทเรียน P03](p03_custom_uart.qmd#uart-architecture) ก่อนเริ่ม
+เปิดผู้ช่วย AI ในโหมดทำงานบนเครื่อง ที่โฟลเดอร์เดียวกับ `skills.md` และใช้ UART RTL กับ driver ที่มีอยู่ อ่าน [พื้นฐาน UART](serial_uart.qmd) และดู [สถาปัตยกรรม UART ในบทเรียน P03](p03_custom_uart.qmd#uart-architecture) ก่อนเริ่ม
 
 ## Prompt สำหรับ P03 {#s3-prompt}
 
@@ -43,19 +43,16 @@ aliases: ["s3_worksheet.html"]
 | Setup | 1 | 0 | 1 | วาง `PADDR = 0x1C` และไบต์ใน `PWDATA` |
 | Access | 1 | 1 | 1 | คงที่อยู่และข้อมูลไว้จน transfer เสร็จ ใน UART ตัวอย่าง `PREADY` เป็น 1 |
 
-ให้ผู้ช่วย AI รันจาก root ของ repo โดยใช้ไฟล์ตามด้านล่าง เปิดโหมด **Verilog 2005** เพราะ testbench ใช้ชื่อ task `expect` ซึ่งเป็นคำสงวนใน SystemVerilog
+ให้ผู้ช่วย AI รันจาก root ของ repo โดยใช้ไฟล์ตามด้านล่าง เพิ่ม `-DUART_ONLY` เพื่อรันเฉพาะการตรวจ SYS และ UART แล้วเปิดโหมด **Verilog 2005** เพราะ testbench ใช้ชื่อ task `expect` ซึ่งเป็นคำสงวนใน SystemVerilog
 
 ```powershell
 $sources = @(
     'components/sim/tb_apb.v'
     'components/01_sys/rtl/sys_apb.v'
     'components/03_uart_tester/rtl/uart_apb.v'
-    'components/04_i2c_tester/rtl/i2ct_apb.v'
-    'i2c_tester/rtl/i2c_tester.v'
-    'i2c_tester/rtl/ads1115_model.v'
 )
 $sim = Join-Path $env:TEMP 'socbc_tb_apb.vvp'
-iverilog -g2005 -s tb_apb -o $sim $sources
+iverilog -g2005 -DUART_ONLY -s tb_apb -o $sim $sources
 if ($LASTEXITCODE -ne 0) { throw 'APB compilation failed' }
 vvp -n $sim
 ```

@@ -1,0 +1,18 @@
+# P05: estimate the Cortex-M3 + UART + vector engine resource budget.
+[soc]
+name    = "pattern_uart"
+clk_hz  = 27000000
+sram_kb = 16
+
+[console]
+tx = 44
+
+[[periph]]
+type = "pattern"
+name = "pat"
+pins = { ch0 = 39, ch1 = 40 }
+
+[[periph]]
+type = "uart"
+name = "uart_a"
+pins = { tx = 41, rx = 42 }

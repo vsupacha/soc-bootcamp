@@ -1,103 +1,60 @@
 ---
 title: "P05 · Vector engine"
-subtitle: "พิสูจน์เครื่องทดสอบ I²C ด้วย vector engine และ ADS1115 golden model"
+subtitle: "สร้างเฟรม UART ทีละ step และตรวจด้วยตัวรับจริงใน simulation"
 toc-depth: 3
 aliases: ["s5_custom_chip.html"]
 ---
 
 ::: {.project-card}
-**ยืนยัน:** vector engine อ่าน ADS1115 golden model ได้ จับค่าคาดที่จงใจให้ผิดได้ และแสดงขอบเขตการอ่านเมื่อเปลี่ยน timing
-**ผลงาน:** รายงานผล simulation หนึ่งหน้าและสาธิตจาก log พร้อมหลักฐานการต่อยอดบนบอร์ดเมื่อทดสอบจริง
-**เข้าใจ:** เครื่องทดสอบสร้างสัญญาณ บันทึก เทียบกับค่าคาด และกวาดเวลาเพื่อหาขอบเขตที่ผ่านได้อย่างไร
-**สถานะ:** vector engine ผ่าน simulation กับ golden model และเคย build `socs/pattern_i2c.toml` ถึง bitstream ส่วนการทดสอบ vector engine กับ ADS1115 จริงบนบอร์ดยังรอ
+**ยืนยัน:** vector engine สร้างเฟรม UART 8N1 ได้ จับค่าคาดที่จงใจให้ผิดได้ และอธิบายว่าระดับสัญญาณตรง vector แต่เฟรม UART ยังผิดได้อย่างไร
+**ผลงาน:** VCD, ผล A–D และตารางประมาณงบ BSRAM ของ SoC
 :::
 
-ทำ [ใบงาน P05](p05_worksheet.qmd) เพื่อเก็บผล A–D และใช้เป็นหลักฐานก่อนต่อกับชิปจริง
+## จากเฟรม UART เป็น vector
 
-## คำถามขับเคลื่อน
-
-ก่อนใช้เครื่องทดสอบตัดสินชิปจริง **เราจะยืนยันอย่างไรว่าเครื่องตรวจได้ทั้งเมื่อ SDA ตรงตามค่าคาด เมื่อจงใจให้ค่าคาดผิด และเมื่อข้อมูลมาช้า**
-
-## แนวคิด: สัญญาณอนุกรมคือข้อมูล
-
-Vector engine (`07_pattern`) เล่น vector ทีละ *step* บนขา open-drain 4 ช่อง การทดลองนี้ใช้ช่อง 0 เป็น SCL และช่อง 1 เป็น SDA แต่ละช่องใช้รหัส 2 บิตต่อ step
-
-| รหัส | ความหมาย |
-|---|---|
-| D0 | ดึงขาลง |
-| D1 | ปล่อยขาให้ pull-up ดึงขึ้น ข้ามการตรวจค่าใน step นี้ |
-| E0 / E1 | ปล่อยขาแล้วตรวจว่าเป็น 0 หรือ 1 ที่ปลาย step |
-
-NCO กำหนดอัตราของ step และ generator กำหนดว่าเมื่อไรต้องตรวจ SDA เครื่องบันทึกระดับ SCL/SDA และนับจุดที่ต่างจากค่าคาด
+P03 ใช้ UART ที่สร้าง start, data และ stop จาก `TXDATA` โดยตรง ใน P05 ทีมกำหนดระดับของสายทีละ **step** แล้วให้ vector engine เล่นตามความถี่ที่กำหนด วิธีนี้ใช้สร้างทั้งเฟรมปกติและเฟรมที่จงใจส่งผิดได้
 
 ```{mermaid}
 flowchart LR
-    SCRIPT["i2c_vectors.py<br/>คำสั่งอ่าน I²C"] --> VECTOR["Vector<br/>D0 / D1 / E0 / E1"]
-    VECTOR --> ENGINE["Vector engine<br/>เล่นและอ่านที่ปลาย step"]
-    ENGINE -->|"SCL / SDA"| CHIP["ADS1115 golden model"]
-    CHIP -->|"SDA ที่ตอบ"| ENGINE
-    ENGINE --> RESULT["Capture + FAIL_COUNT<br/>FIRST_FAIL"]
+    FRAME["UART 8N1<br/>start + 8 data + stop"] --> VECTOR["Vector<br/>4 steps ต่อบิต"]
+    VECTOR --> DRIVE["ch0 ขับสายจำลอง"]
+    DRIVE --> COMPARE["ch1 ตรวจระดับเทียบค่าคาด"]
+    DRIVE --> RX["UART RX<br/>อ่าน RXDATA และ STATUS"]
 ```
 
-## อ่านผล A–D จาก simulation
+| รหัสต่อช่อง | สิ่งที่ engine ทำ |
+|---|---|
+| D0 / D1 | ดึงลงต่ำ / ปล่อยสายให้ขึ้นสูงในแบบจำลอง |
+| E0 / E1 | ปล่อยช่องไว้แล้วตรวจที่ปลาย step ว่าระดับเป็น 0 / 1 |
 
-| กรณี | สิ่งที่ทดสอบ | ผลที่ควรเห็น |
-|---|---|---|
-| **A · Loopback** | ต่อช่องภายในและกำหนด mismatch 1 จุด | `fails=1`, `first_fail_step=2` |
-| **B · อ่านปกติ** | อ่าน config register ของ golden model ด้วย vector 200 step | `0x8583`, `fails=0`, `PASS` และ log ของระดับ SCL/SDA |
-| **C · จงใจให้ผิด** | พลิกค่าคาดบน SDA หนึ่งบิต โดยเก็บ model เดิม | `fails=1`, `first_fail_step=125`, `caught` |
-| **D · กวาด timing** | เปลี่ยนความหน่วง `tVD` ของ model และตรวจ SDA ที่ phase 0–15 | phase แรกที่ผ่านเลื่อนไปจาก **0 → 2 → 5 → 7** แล้วไม่มี phase ผ่านที่ 160 cycles |
-
-ผลสุดท้าย `Result: 0 error(s)` หมายถึง testbench ตรวจผลได้ตามที่กำหนด รวมถึงการจับ mismatch ใน A และ C กรณี D ให้ทีมอ่านว่าขอบเขตการรับเลื่อนไปอย่างไรเมื่อความหน่วงเพิ่ม ดูตารางทุก phase ใน [ใบงาน P05](p05_worksheet.qmd)
-
-## งานร่วมกับผู้ช่วย AI (skills.md §12–13)
-
-```text
-อ่าน skills.md §12–13, components/07_pattern/README.md และ tb_pattern.v
-รัน components/sim/run_pattern.ps1 ตาม §13 ใช้ตัวอ่าน ADS1115 golden model เดิม
-เก็บ log A–D อธิบายผลอ่าน 0x8583, FIRST_FAIL ของค่าคาดที่จงใจให้ผิด
-และ phase แรกที่ผ่านของแต่ละค่า tVD เทียบกับคำทำนายของทีม
-ใช้ --check ตาม §12 เพื่อเทียบงบ BSRAM ในใบงาน
-รันเฉพาะ simulation และ manifest check แล้วรายงานหลักฐานที่ได้จริง
-```
-
-## เป้าหมายการเรียนรู้
-
-- เชื่อม stimulus, ค่าคาด และข้อมูลที่จับได้เข้ากับเงื่อนไขผ่าน
-- ใช้ golden model และกรณีจงใจให้ผิดตรวจความน่าเชื่อถือของตัวทดสอบ
-- อ่าน timing sweep ตามความละเอียดทีละ phase และเข้าใจว่าเมื่อใดควรใช้ `04_i2c_tester` ที่ตั้ง timing ละเอียดระดับรอบ clock
-- ตรวจงบ BSRAM ร่วมกันระหว่าง SRAM ของ Cortex-M3 และหน่วยความจำของ vector engine
+testbench ใช้สายจำลองที่ขึ้นสูงทันทีเมื่อปล่อย การวัดระยะขอบและระดับไฟฟ้าจริงทำแยกใน [คู่มือ PicoScope](picoscope_waveforms.qmd#scope-uart)
 
 ## ขั้นตอน P05
 
-### P05.1 รัน testbench และตรวจ loopback A
+### P05.1 คำนวณเฟรมแล้วรัน testbench
 
-พบ mismatch ที่ step 2 ตามที่ตั้งใจ และ `Result: 0 error(s)` [เปิดใบงาน P05.1](p05_worksheet.qmd#s5-1)
+ตรวจ ID ของ engine และจำนวน 40 step ต่อเฟรม [เปิดใบงาน P05.1](p05_worksheet.qmd#s5-1)
 
-### P05.2 ตรวจอ่านปกติ B
+### P05.2 เทียบเฟรมปกติกับข้อมูลที่รับ
 
-`0x8583`, `PASS` และระดับ SCL/SDA ที่จับได้ [เปิดใบงาน P05.2](p05_worksheet.qmd#s5-2)
+ระดับตรงตาม vector และ UART ได้ `0xA5` โดย `FRAME_ERR=0` [เปิดใบงาน P05.2](p05_worksheet.qmd#s5-2)
 
-### P05.3 ตรวจค่าคาดผิด C
+### P05.3 เปลี่ยนค่าคาดเพื่อทดสอบตัวตรวจ
 
-`caught` ที่ step 125 [เปิดใบงาน P05.3](p05_worksheet.qmd#s5-3)
+engine แจ้ง mismatch ครั้งแรกที่ step 18 แต่ UART ยังรับเฟรมปกติ [เปิดใบงาน P05.3](p05_worksheet.qmd#s5-3)
 
-### P05.4 อ่านตารางกวาด timing D
+### P05.4 ส่ง stop bit ต่ำให้ UART ตรวจ
 
-phase แรกที่ผ่าน 0, 2, 5, 7 และไม่มีจุดผ่านที่ 160 cycles [เปิดใบงาน P05.4](p05_worksheet.qmd#s5-4)
+engine ผ่านตาม vector ที่กำหนด ส่วน UART ตั้ง `FRAME_ERR` [เปิดใบงาน P05.4](p05_worksheet.qmd#s5-4)
 
 ### P05.5 คำนวณความจุและตรวจงบ BSRAM
 
-คำนวณความกว้าง × ความลึกของ stimulus และ capture แล้วเทียบจำนวนก้อนที่ใช้กับผล `10/10` และ `BSRAM 12 > device 10` [เปิดใบงาน P05.5](p05_worksheet.qmd#s5-5)
+คำนวณความกว้าง × ความลึกของ stimulus และ capture แล้วเทียบ `10/10` กับ `BSRAM 12 > device 10` [เปิดใบงาน P05.5](p05_worksheet.qmd#s5-5)
 
 ### P05.6 สรุปผลสำหรับ demo
 
-ตารางคาดเทียบจริงพร้อมข้อสรุปจากหลักฐาน [เปิดใบงาน P05.6](p05_worksheet.qmd#s5-6)
+แสดง VCD และแยกข้อสรุปจาก vector engine และ UART RX [เปิดใบงาน P05.6](p05_worksheet.qmd#s5-6)
 
-## ต่อยอดบนบอร์ด {#s5-hardware-extension}
+## เชื่อมไปยังโครงงานนักศึกษา {#s5-hardware-extension}
 
-เมื่อผู้สอนยืนยันผังขาและค่า pull-up ให้ใช้ [I²C Serial Decoding ใน PicoScope](picoscope_waveforms.qmd#scope-i2c) เก็บ address, R/W, ข้อมูล และ ACK/NACK ควบคู่กับรูปคลื่น รวมถึงวัด rise time จากช่อง analog กำหนดค่าที่คาดของ ADS1115 จริงจากการตั้งค่าชิปและ datasheet ก่อนทดสอบ
-
-## Demo day
-
-สาธิต 5 นาทีโดยรันหรือเปิด log simulation ชี้ผล B และ C แล้วอธิบายตาราง D ให้เพื่อนทบทวนว่าค่าที่คาดมาจากไหน จุดใดจงใจให้ผิด และความละเอียดจำกัดที่เท่าไร ถ้ามีผลบนบอร์ดให้แสดงเป็นหลักฐานเสริม [เกณฑ์ประเมิน](instructor_assessment.qmd)
+หลังทำใบงาน UART ครบแล้ว ให้นำวิธีเขียนสเปก เลือกสัญญาณ และกำหนดเกณฑ์ผ่านไปใช้กับ [โครงงาน I²C](pbl.qmd#i2c-project) ทีมออกแบบธุรกรรมและกรณีทดสอบของตนเอง
