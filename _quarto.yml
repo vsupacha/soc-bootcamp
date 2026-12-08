@@ -39,7 +39,7 @@ website:
             text: "SPI"
           - href: content/serial_i2s.qmd
             text: "I²S"
-      - text: 5 ขั้น
+      - text: "5 ขั้นสู่ชิปทดสอบ (Tang Nano 4K)"
         menu:
           - href: content/p01_dev_tools.qmd
             text: "P01 · Logic blink"
@@ -51,6 +51,18 @@ website:
             text: "P04 · UART shmoo"
           - href: content/p05_custom_chip.qmd
             text: "P05 · Vector engine"
+      - text: "5 ขั้นสู่ชิปทดสอบ (Tang Nano 20K)"
+        menu:
+          - href: content/t20_p01_led_walk.qmd
+            text: "P01 · LED walk"
+          - href: content/t20_p02_riscv_soc.qmd
+            text: "P02 · RISC-V SoC"
+          - href: content/t20_p03_uart_console.qmd
+            text: "P03 · UART console"
+          - href: content/t20_p04_timer.qmd
+            text: "P04 · Timer"
+          - href: content/t20_p05_interrupts.qmd
+            text: "P05 · Interrupt controller"
       - text: ผู้สอน
         menu:
           - href: content/instructor_setup.qmd
@@ -92,7 +104,7 @@ website:
             text: "SPI"
           - href: content/serial_i2s.qmd
             text: "I²S"
-      - section: "5 ขั้นสู่ชิปทดสอบ"
+      - section: "5 ขั้นสู่ชิปทดสอบ (Tang Nano 4K)"
         contents:
           - section: "P01 · Logic blink"
             contents:
@@ -128,6 +140,18 @@ website:
                 text: "บทเรียน"
               - href: content/p05_worksheet.qmd
                 text: "ใบงาน"
+      - section: "5 ขั้นสู่ชิปทดสอบ (Tang Nano 20K)"
+        contents:
+          - href: content/t20_p01_led_walk.qmd
+            text: "P01 · LED walk"
+          - href: content/t20_p02_riscv_soc.qmd
+            text: "P02 · RISC-V SoC"
+          - href: content/t20_p03_uart_console.qmd
+            text: "P03 · UART console"
+          - href: content/t20_p04_timer.qmd
+            text: "P04 · Timer"
+          - href: content/t20_p05_interrupts.qmd
+            text: "P05 · Interrupt controller"
       - section: "สำหรับผู้สอน"
         contents:
           - content/instructor_setup.qmd

@@ -32,3 +32,10 @@ content/*.html
 # Generated test vectors (components/sim/run_pattern.ps1 regenerates them)
 components/sim/vec/
 /site_libs/
+
+# tn20k_rv generated firmware images and simulation
+tn20k_rv/hw/fw_b*.hex
+tb.vvp
+
+# Private: I2S / TDOA design and its skill (not published)
+tn20k_tdoa/

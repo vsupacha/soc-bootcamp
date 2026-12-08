@@ -1,0 +1,57 @@
+---
+title: "P02 · RISC-V SoC (Tang Nano 20K)"
+subtitle: "CPU, หน่วยความจำ, bus และรีจิสเตอร์ ที่เราอ่าน Verilog ได้ทุกบรรทัด"
+toc-depth: 3
+---
+
+::: {.project-card}
+**ยืนยัน:** SoC พื้นฐานที่เปิดดูได้ทั้งหมด: PicoRV32 (RV32IM) + RAM 32 KB + ตัวถอดรหัสที่อยู่ + รีจิสเตอร์ I/O
+**ผลงาน:** ข้อความ banner ของทีมบน UART และตาราง code / data / stack จาก `fw.map`
+**เข้าใจ:** soft core เทียบกับ hard core, memory map และการฝัง firmware ลงใน bitstream
+**เวลาโดยประมาณ:** ~3 ชม. · **หลักฐานบนบอร์ด:** banner `INFO=0x52560002` ยืนยันแล้ว 2026-12-08 · **ไฟล์:** `tn20k_rv/`, `skills.md` §15.3–15.4
+:::
+
+## คำถามขับเคลื่อน
+ใน Tang Nano 4K เราใช้ Cortex-M3 ที่ผู้ผลิตให้มาเป็น IP แบบปิด ที่นี่ CPU คือ Verilog หนึ่งไฟล์ (`vendor/picorv32.v`) **เมื่อ `main.c` เขียน `LED = 5` ค่า 5 เดินทางผ่านสัญญาณใดใน `soc_top.v` จนถึงขา 15–20** และเหตุใดการแก้ C หนึ่งบรรทัดจึงต้อง build FPGA ใหม่
+
+```{mermaid}
+flowchart LR
+    C["main.c → fw.bin"] --> HEX["mkhex.py<br/>fw_b0..3.hex"]
+    HEX --> RAM["RAM 32 KB<br/>0x0000_0000<br/>4 byte lanes"]
+    CPU["PicoRV32<br/>RV32IM"] <-->|"mem_valid / mem_ready"| DEC["ตัวถอดรหัส<br/>mem_addr[31]"]
+    DEC --> RAM
+    DEC --> IO["รีจิสเตอร์ 0x8000_00xx<br/>LED · BTN · UART · INFO<br/>IRQ · TIMER"]
+    IO --> PINS["ขา LED / UART"]
+```
+
+## เป้าหมายการเรียนรู้
+- บัสแบบง่ายของ PicoRV32: `mem_valid`, `mem_addr`, `mem_wstrb`, `mem_ready` และการแยก RAM กับ I/O ด้วยบิต 31
+- memory map ใน `fw/soc.h` คือสัญญาระหว่าง RTL กับ C (`REG(a)` = `volatile` pointer)
+- ลำดับการบูต: reset ที่ `0x0` → `start.S` (ตั้ง stack, ล้าง `.bss`) → `main()`
+- firmware อยู่ใน bitstream: `$readmemh` โหลด hex ลง block RAM ตอน build
+- ราคาของ SoC: ทรัพยากรและ Fmax จากรายงาน (ค่าอ้างอิง: logic 17%, BSRAM 17/46, Fmax 93 MHz)
+
+## งานร่วมกับผู้ช่วย AI (skills.md)
+
+ใช้ prompt **P02, RISC-V SoC** ใน `skills.md` §15.8 เติมข้อความ banner ของทีม
+
+## ขั้นตอน P02
+
+### P02.1 Simulation ก่อน
+`.\run.ps1 -Step sim` แสดง banner ของทีมและบรรทัด `[tb] ... trap=0`
+
+### P02.2 อ่าน `fw.map`
+หาที่อยู่และขนาดของ `.text`, `.data`, `.bss` และ `__stack_top` (= 32768) เทียบกับ `fw.bin: … of 32768 bytes used`
+
+### P02.3 ไล่จาก C ถึงขา
+จาก `LED = …` ใน C → ที่อยู่ `0x8000_0000` → `rsel == 0` ใน `soc_top.v` → `led_reg` → `assign leds = ~led_reg` → `soc_top.cst`
+
+### P02.4 Build และโหลด SRAM (เมื่อได้รับอนุมัติ)
+`.\run.ps1` อ่าน COM ของ UART 3 s แล้วต้องเห็น banner และ `INFO=0x52560002`
+
+## วิพากษ์และแก้ไข
+- อีกทีมถามว่า "ถ้าเปลี่ยน RAM เป็น 16 KB ต้องแก้ไฟล์ใดบ้าง" ทีมต้องตอบโดยอ้างพารามิเตอร์และไฟล์จริง (`RAM_BYTES`, `link.ld`, `mkhex.py`)
+
+## สะท้อนคิด
+1. soft core เสียอะไรและได้อะไรเมื่อเทียบกับ Cortex-M3 แบบ hard core ใน Tang Nano 4K
+2. ถ้าต้องแก้ C บ่อย ๆ ควรเพิ่มอะไรให้ SoC เพื่อไม่ต้อง build FPGA ทุกครั้ง

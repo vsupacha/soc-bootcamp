@@ -1,0 +1,61 @@
+---
+title: "P05 · Interrupt controller (Tang Nano 20K)"
+subtitle: "ให้ฮาร์ดแวร์เรียก CPU เมื่อมีเหตุการณ์ แทนที่ C จะวนถาม"
+toc-depth: 3
+---
+
+::: {.project-card}
+**ยืนยัน:** interrupt controller ขนาดเล็ก 4 แหล่ง (TIMER, UART_RX, BTN, ว่าง 1) ต่อเข้ากับ IRQ line 3 ของ PicoRV32
+**ผลงาน:** firmware ที่ LED นับเองจาก timer interrupt ขณะที่ `main()` รับคำสั่ง และแหล่ง interrupt ใหม่ของทีมที่ผ่าน simulation
+**เข้าใจ:** event กับ level, write-1-to-clear, การเข้า/ออก interrupt ของ PicoRV32 (`getq`, `retirq`, `maskirq`) และข้อมูลที่ใช้ร่วมกับ handler
+**เวลาโดยประมาณ:** ~4 ชม. · **หลักฐานบนบอร์ด:** TIMER และ UART_RX ยืนยันแล้ว 2026-12-08, BTN ผ่าน simulation แต่ยังไม่ได้กด S1 บนบอร์ด · **ไฟล์:** `tn20k_rv/hw/soc_top.v`, `fw/start.S`, `fw/picorv32_ops.h`, `fw/main.c`, `skills.md` §15.6
+:::
+
+## คำถามขับเคลื่อน
+`timer_hit` สูงเพียง **1 รอบ clock (37 ns)** ส่วน `RX_VALID` สูงค้างจนกว่าจะอ่าน FIFO หมด **controller ต้องจัดการสองแบบนี้ต่างกันอย่างไร** และ handler ต้องทำอะไรเพื่อไม่ให้ CPU วนเข้า interrupt ไม่รู้จบ
+
+```{mermaid}
+flowchart LR
+    T["timer_hit (event)"] --> L0["latch bit0"]
+    B["btn_press (event)"] --> L2["latch bit2"]
+    R["RX_VALID (level)"] --> P1["bit1"]
+    X["แหล่งใหม่ของทีม"] -.-> L3["latch bit3"]
+    L0 & P1 & L2 & L3 --> PEND["IRQ_PEND<br/>0x8000_0020"]
+    PEND --> AND["AND IRQ_EN<br/>0x8000_0024"]
+    AND --> OR["OR → irq[3]"]
+    OR --> CPU["PicoRV32<br/>กระโดดไป 0x10"]
+    CPU --> H["start.S → irq_handler()<br/>→ retirq"]
+```
+
+## เป้าหมายการเรียนรู้
+- **event** ต้อง latch และ C ล้างด้วยการเขียน 1 (W1C) ส่วน **level** ค้างจนกว่าจะแก้ที่ต้นเหตุ
+- PicoRV32 ไม่ใช้ CSR มาตรฐานของ RISC-V: กระโดดไป `0x10`, `q0` = ที่อยู่กลับ, `q1` = line ที่ค้าง, เริ่มต้นทุก line ถูก mask
+- ลำดับใน `main()`: ตั้ง timer → ล้าง event เก่า → ตั้ง `IRQ_EN` → `maskirq(0)`
+- ข้อมูลที่ handler เขียนต้องเป็น `volatile` และ ring buffer มีผู้เขียน index ละหนึ่งฝั่ง
+- IRQ line 1–2 เป็นของ CPU เอง (คำสั่งผิด, เข้าถึงไม่ตรงแนว) handler พิมพ์และหยุดด้วย LED `101010`
+
+## งานร่วมกับผู้ช่วย AI (skills.md)
+
+ใช้ prompt **P05, add an interrupt source** ใน `skills.md` §15.8 ทีมเขียนแถว register map ของแหล่งใหม่เอง
+
+## ขั้นตอน P05
+
+### P05.1 อ่านเส้นทาง interrupt
+จาก `timer_hit` → `irq_latch[0]` → `irq_out` → `start.S` (`irq_entry`) → `irq_handler()` → `IRQ_PEND = IRQ_TIMER` → `retirq`
+
+### P05.2 ทดลองบน simulation: ลืมล้าง
+บนสำเนา firmware ลบบรรทัด `IRQ_PEND = IRQ_TIMER;` ทำนายก่อนว่า `main()` จะยังตอบคำสั่งได้ไหม แล้วรัน `-Step sim` ยืนยัน
+
+### P05.3 บนบอร์ด
+LED นับเองขณะพิมพ์คำสั่ง `i` แสดง `timer=`, `rx=`, `btn=` เพิ่มขึ้น กด S1 แล้วบันทึกผล (ยังไม่มีผลยืนยันบนบอร์ดสำหรับ S1 ทีมเป็นผู้ยืนยัน)
+
+### P05.4 เพิ่มแหล่ง interrupt ใหม่ที่บิต 3
+ตัวอย่าง: timer ตัวที่สอง, `TX_DONE` ของ UART หรือ capture จาก P04 ทำตาม 5 ขั้นใน `skills.md` §15.6 และต้องผ่าน simulation ก่อนขึ้นบอร์ด
+
+## วิพากษ์และแก้ไข
+- ไล่ debug ladder ใน §15.6 กับงานของอีกทีม: INFO → IRQ_PEND → IRQ_EN → `maskirq(0)` → handler ล้างต้นเหตุ
+
+## สะท้อนคิด
+1. ถ้าสองแหล่งเกิดพร้อมกัน handler ของเราจัดการอย่างไร และลำดับใน handler มีผลไหม
+2. งานใดควรอยู่ใน handler และงานใดควรอยู่ใน `main()` ยกตัวอย่างจาก `main.c`
+3. ถ้า handler ใช้เวลานานกว่าคาบของ timer จะเกิดอะไรกับ `n_timer` และ LED

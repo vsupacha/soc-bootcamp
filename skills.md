@@ -1,6 +1,6 @@
 ---
 name: tang-nano-4k-open-flow
-description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware), and the vector engine (components/07_pattern: serial-bus stimulus/record/compare from bit patterns, tools/i2c_vectors.py). It is the working guide for the 5-stage AI-assisted SoC Bootcamp (P01 logic blink through P05 vector engine), including the rules for the AI assistant in every stage, how participants structure prompts (section 14: six-part structure, prompt types, stage prompts), the review process for course materials. Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
+description: Set up the open-source FPGA flow (Yosys, nextpnr-himbaechel, Apicula, programmed with Gowin programmer_cli or openFPGALoader) on Windows for the Sipeed Tang Nano 4K, then build, program and check the blink + UART "Hello" test design. Also covers the Cortex-M3 blink (m3_blink), built with Gowin EDA and arm-none-eabi-gcc, the I2C timing tester with a golden ADS1115 model (i2c_tester), the HW/SW co-design workflow for tester peripherals on APB2 (components/: register map, RTL, C driver, test firmware), building a custom MCU from generic components with tools/socgen.py (manifest -> HW, address map, BSP, firmware), and the vector engine (components/07_pattern: serial-bus stimulus/record/compare from bit patterns, tools/i2c_vectors.py). It is the working guide for the 5-stage AI-assisted SoC Bootcamp (P01 logic blink through P05 vector engine), including the rules for the AI assistant in every stage, how participants structure prompts (section 14: six-part structure, prompt types, stage prompts), the review process for course materials. It also covers the second track on the Tang Nano 20K (section 15): a PicoRV32 RISC-V SoC built with Gowin EDA and riscv-none-elf-gcc, with HW/SW co-design of its fundamental components (UART, timer, interrupt controller). Use when a bootcamp participant is setting up a PC or has trouble detecting or programming the board.
 ---
 
 # Tang Nano 4K: open-source FPGA flow setup (Windows)
@@ -33,6 +33,8 @@ Each stage ends when the team has **evidence**, not when the AI assistant says i
 | P03 customized SoC | core + own UART on APB2 | APB testbench; slow blink (`socs/hello_uart.toml` self-test), "hello, world" from `UART_A` | 11, 12 | `content/p03_worksheet.qmd` |
 | P04 tunable peripherals | timing values are registers | UART RX ppm × sample-phase shmoo in simulation (section 11.7); board shmoo and I2C `MODEL_TVD` × `T_SMP` later | 10, 11 | `content/p04_worksheet.qmd` |
 | P05 full custom chip | SoC built for the test, vector engine | UART vector engine A–D in simulation, BSRAM budget with `--check` (`socs/pattern_uart.toml`) | 12, 13 | `content/p05_worksheet.qmd` |
+
+This table is the Tang Nano 4K track. The Tang Nano 20K track (PicoRV32 RISC-V SoC: LED walk, SoC, UART, timer, interrupt controller) is in section 15.
 
 The in-class P01–P05 worksheets focus on UART. Use the Thai worksheets as the learner prompt source. The I2C examples are optional technical references. Section 14.4 gives English prompts.
 
@@ -774,6 +776,173 @@ A prompt is ready when the answer to every question is yes:
 | "Fix the error" with a whole log pasted | the AI assistant guesses at many causes at once | Symptom, expected, last change, one hypothesis (Debug) |
 | No stop point | the AI assistant may program or overwrite before you've checked | "Stop before ... and wait for us" |
 | Accepting PASS without output | PASS may mean "should work" | Ask for the quoted output; NOT RUN is an honest answer |
+
+## 15. Tang Nano 20K: RISC-V SoC hardware/software co-design (`tn20k_leds/`, `tn20k_rv/`)
+
+The second track runs the same co-design method on a bigger board, with a **soft** CPU that the team can see in full: PicoRV32 (RV32IM) instead of the Cortex-M3 hard core.
+
+On the 4K, the M3, its bus and its peripherals come from Gowin as encrypted IP. Here every part of the SoC is readable Verilog in `tn20k_rv/hw/soc_top.v`:
+- reset;
+- RAM;
+- address decoder;
+- LED, button and UART registers;
+- **timer**;
+- **interrupt controller**.
+
+Each component is a register map in C (`fw/soc.h`) and a block of RTL, and the register map is the contract between them, as in section 11. Everything below was checked on the board on 2026-12-08.
+
+### 15.1 Board and tools
+
+| Item | Value |
+|---|---|
+| FPGA | Gowin **GW2AR-LV18QN88C8/I7** (GW2AR-18C): 20,736 LUT4, 46 BSRAM, 24 DSP blocks (as the Gowin report counts them), 64 Mbit SDRAM in package |
+| USB | BL616 bridge, seen as FTDI-compatible `0403:6010`. Two COM ports: the lower one is JTAG, the higher one is UART (on the reference PC: COM4 and COM7) |
+| Clock | 27 MHz on pin 4 (no clock-chip setup needed) |
+| LEDs | pins 15–20, **active-low** |
+| Button S1 | pin 88 |
+| UART | TX pin 69, RX pin 70, through the USB bridge, 115200 8N1 |
+| Flash | holds Sipeed's factory LiteX demo; this track loads **SRAM only** (`programmer_cli -r 2`) |
+
+Tools:
+- **FPGA build:** Gowin EDA 1.9.11.03 Education. The open flow (section 1) does not support the GW2AR yet, so it is not used here. Builds run headless with `gw_sh build.tcl`.
+- **Firmware:** xPack `riscv-none-elf-gcc` 15.2.0-1, unpacked to `C:\tools\` (no installer, about 465 MB). Flags: `-march=rv32im_zicsr_zicntr -mabi=ilp32 -O2 -ffreestanding -nostdlib -nostartfiles`.
+- **Simulation:** Icarus from OSS CAD Suite (section 2).
+
+`run.ps1` in `tn20k_rv` finds each tool from an environment variable, falling back to the reference paths: `GOWIN_HOME`, `RV_GCC_BIN`, `OSS_CAD`.
+
+### 15.2 Track stages
+
+| Stage | Confirm | Evidence | Files |
+|---|---|---|---|
+| P01 LED walk | Gowin flow, pins, LED polarity | LED0→LED5 walk, then all on, then all off, 0.25 s per step | `tn20k_leds/` |
+| P02 RISC-V SoC | core / RAM / bus / registers; firmware built into the bitstream | `INFO=0x52560002` banner on the UART; `fw.map` sizes | `tn20k_rv/` |
+| P03 UART console | a peripheral = register map + RTL + driver | `tb_soc.v` echoes `[A][b][7]` sent back to back; `[x]` echo on the board | `soc_top.v` `uart`, `soc.h` |
+| P04 Timer | timing values are registers | the LED count rate follows `TIMER_LOAD`; `t` gives 4/16/1 Hz, checked by the `i` counts against time | `soc_top.v` timer, `main.c` |
+| P05 Interrupt controller | events vs levels, the CPU's IRQ entry | `i` counts increase in the background; a new IRQ source works in simulation | `soc_top.v` IRQ block, `start.S`, `picorv32_ops.h` |
+
+The Thai lesson pages are `content/t20_p01_*.qmd` … `content/t20_p05_*.qmd` (site menu "5 ขั้นสู่ชิปทดสอบ (Tang Nano 20K)").
+
+### 15.3 Build, simulate, program
+
+```powershell
+cd tn20k_leds; & "$env:GOWIN_HOME\IDE\bin\gw_sh.exe" build.tcl      # P01
+cd ..\tn20k_rv
+.\run.ps1 -Step sim       # firmware + whole-SoC simulation (no board)
+.\run.ps1 -NoProgram      # firmware + bitstream only
+.\run.ps1                 # ... + load SRAM + read COM7 for 3 s
+```
+
+- **Firmware is in the bitstream.** `mkhex.py` splits `fw.bin` into four byte-lane hex files, and `soc_top.v` loads them with `$readmemh` into the RAM. So a C change needs the full Gowin build, about 2 minutes. There is no bootloader yet.
+- **Before programming,** close every terminal on the UART COM port, then clear `PYTHONIOENCODING` (a non-default value breaks `programmer_cli`).
+- **Simulation** (`tb_soc.v`) runs the real firmware. It makes the timer and the S1 debounce short so that interrupts happen within the run, decodes `uart_tx`, and sends characters on `uart_rx`. It prints `[tb] led changes=… trap=0 irq_en=0111`.
+
+### 15.4 Memory map and the hardware/C split
+
+| Address | Register | Hardware does | C does |
+|---|---|---|---|
+| `0x0000_0000` | RAM 32 KB | 4 byte-lane BSRAMs, preloaded | code, data, stack (`link.ld`) |
+| `0x8000_0000` | LED | inverts for active-low pins | writes the pattern |
+| `0x8000_0004` | BTN | synchronizes S1 | reads the level |
+| `0x8000_0008/0C` | UART_DATA / STAT | shifts bits at 27 MHz / 115200, 16-byte RX FIFO | `uart_putc` waits for TX_BUSY = 0; `uart_getc` reads while RX_VALID |
+| `0x8000_0010` | INFO | constant `0x52560002` | reads it first: proves the bus |
+| `0x8000_0020/24` | IRQ_PEND / IRQ_EN | latches events, ORs `PEND & EN` onto CPU IRQ line 3 | enables sources, clears events (write 1) |
+| `0x8000_0030/34/38` | TIMER_LOAD / COUNT / CTRL | counts down every cycle, reloads, pulses at 0 | chooses the period: `LOAD = CLK_HZ / rate − 1` |
+| `0x8000_1000..3FFF` | free | room for the team's peripherals (4 KB pages) | |
+
+The section 11.1 rule holds: **hardware makes and measures timing; C chooses the timing and judges the result.** For example, `TIMER_LOAD` is a register, never a Verilog constant, so `t` changes the rate without a rebuild.
+
+### 15.5 Timer
+
+- **Behaviour:** a 32-bit down-counter. When enabled, it counts from `TIMER_LOAD` to 0, pulses `timer_hit` for one cycle, and reloads.
+  - The period is `(TIMER_LOAD + 1)` cycles: `CLK_HZ / 4 − 1` gives 4 Hz.
+  - Writing `TIMER_CTRL` also reloads the count, so a new period starts cleanly.
+- **Checks, in order:**
+  1. In simulation, count the cycles between two `timer_hit` pulses. It must equal `TIMER_LOAD + 1`.
+  2. On the board, the `i` timer count over a measured time must match the rate.
+  3. The LED rate on a scope or PicoScope is the team's observation.
+- **Exercise ideas:**
+  - Add a second compare register (a PWM output on a free pin).
+  - Add a capture register that latches `TIMER_COUNT` when S1 is pressed.
+  - Each idea is one register-map row, a few lines of RTL, one C macro and one test.
+
+### 15.6 Interrupt controller and PicoRV32 interrupts
+
+- **Two kinds of source:**
+  - An **event**, such as a one-cycle `timer_hit` or `btn_press`, must be *latched*. Otherwise the CPU misses it. C clears it by writing 1 to its IRQ_PEND bit (W1C).
+  - A **level**, such as UART RX_VALID, stays pending until its cause goes away. The handler must remove the cause by draining the FIFO; writing to IRQ_PEND does nothing for it.
+- **Into the CPU:** `irq_out = |(IRQ_PEND & IRQ_EN)` drives PicoRV32 IRQ line 3, which is set as level-sensitive (`LATCHED_IRQ = 32'hFFFF_FFF7`).
+  - Lines 1 and 2 are PicoRV32's own: illegal instruction / EBREAK, and misaligned access. The handler prints them and halts with `101010` on the LEDs.
+- **PicoRV32 is not the standard RISC-V CSR scheme:**
+  - It jumps to `PROGADDR_IRQ = 0x10`, with the return address in `q0` and the pending lines in `q1`.
+  - `start.S` saves the caller-saved registers, reads q0/q1 with `getq`, calls `irq_handler(pending, pc)` and returns with `retirq`.
+  - All lines start masked; `main()` must call `maskirq(0)` after setting IRQ_EN.
+  - These instructions are custom, so `picorv32_ops.h` writes them as `.insn` / `.word` encodings that any GCC accepts.
+- **Order in `main()`:** set the timer, clear stale events (`IRQ_PEND = TIMER|BTN`), set `IRQ_EN`, then `maskirq(0)`.
+- **Shared data:**
+  - Variables written in the handler and read in `main()` are `volatile`.
+  - The UART ring buffer has one writer per index: the handler writes `head`, and main writes `tail`.
+- **Adding a source:** IRQ bit 3 is free and is already in the W1C mask.
+  1. Register map row.
+  2. `if (done_pulse) irq_latch[3] <= 1;` in `soc_top.v`.
+  3. `#define IRQ_X (1u << 3)` in `soc.h`.
+  4. A branch in `irq_handler` that clears the bit and does the minimum, plus the bit in `IRQ_EN`.
+  5. Simulate before the board.
+- **Debug ladder** (stop at the first step that fails):
+  1. INFO reads `0x52560002`.
+  2. IRQ_PEND shows the bit set.
+  3. IRQ_EN has the bit.
+  4. `maskirq(0)` was called.
+  5. The handler clears the cause: a level that is never cleared means the CPU re-enters the handler forever, so main stops.
+
+### 15.7 Pitfalls found while building it
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| PowerShell splits `-Wl,--gc-sections,...` | Commas are list operators in PowerShell | Quote it: `'-Wl,--gc-sections,--no-warn-rwx-segments'` |
+| Script stops on a linker warning | `$ErrorActionPreference='Stop'` treats native stderr as an error | Judge native tools by exit code only (the `Run` helper in `run.ps1`) |
+| `programmer_cli` crashes with a codec error | `PYTHONIOENCODING` set in the environment | `Remove-Item Env:PYTHONIOENCODING` before it |
+| Simulation: outputs of `always @*` stay `x` | Icarus evaluates `always @*` only when an input changes, and some never change after time 0 | Use `assign` for such outputs |
+| CPU fetches garbage in the first cycle | The bus is undefined before reset releases | Gate the request with `resetn` |
+| Fast typing loses characters | One-byte UART receive | 16-byte RX FIFO and a level interrupt |
+| Testbench write to a register races the clock | Writing at a posedge | Change it at `@(negedge clk)` |
+| Passes simulation, wrong on the board, with a multiplier in the path | Gowin's DSP inference can mis-map some forms; the Education edition encrypts the netlist, so there is no gate-level simulation | Read the value back through a debug register on the board. If wrong, try `(* syn_dspstyle = "logic" *)` and pipeline it to meet timing |
+| Timing report shows Fmax below 27 MHz but the board "works" | It works only by margin at room temperature | Always read the Fmax line after a build; pipeline until it passes |
+
+### 15.8 Stage prompts (Tang Nano 20K)
+
+**P02, RISC-V SoC (fill the blanks)**
+```text
+[Context] Read skills.md §15.1–15.4, tn20k_rv/README.md, fw/soc.h and fw/main.c.
+[Goal] Build the SoC with our banner text and explain where code, data and stack are in fw.map.
+[Spec] RAM 32 KB at 0x0; INFO = 0x52560002; banner "<__>".
+[Steps] 1) Change only the banner string in main.c. 2) Run .\run.ps1 -Step sim and quote the banner line.
+        3) Run .\run.ps1 -NoProgram, quote "fw.bin: … bytes used" and the Fmax line of the timing report.
+        Stop for our approval before loading SRAM.
+[Don't] Don't write flash. Don't change soc_top.v.
+[Evidence] Evidence table. The banner on COM<__> is "needs team check".
+```
+
+**P04, Timer (fill the blanks)**
+```text
+[Context] Read skills.md §15.4–15.5 and the timer block in tn20k_rv/hw/soc_top.v.
+[Goal] The LED counter runs at <__> Hz, set only from C.
+[Spec] CLK_HZ = 27 000 000; TIMER_LOAD = CLK_HZ / <__> − 1. Don't change the RTL.
+[Steps] 1) Show the arithmetic for TIMER_LOAD. 2) Change main.c, run -Step sim, and report the cycles between two
+        timer_hit pulses in simulation. 3) Build with -NoProgram. Stop before loading SRAM.
+[Don't] Don't make the period a Verilog constant.
+[Evidence] Evidence table; the LED rate measured with a scope is "needs team check".
+```
+
+**P05, add an interrupt source (fill the blanks)**
+```text
+[Context] Read skills.md §15.6 and the interrupt-controller block in tn20k_rv/hw/soc_top.v, fw/start.S and fw/main.c.
+[Goal] A new event <__> raises IRQ bit 3 and the handler counts it.
+[Spec] Register map row we wrote: <__>. Bit 3 is an event (latched, write 1 to clear).
+[Steps] 1) Propose the RTL and C changes and wait for our OK. 2) Add a check to tb_soc.v and run -Step sim.
+        3) Build with -NoProgram. Stop before loading SRAM.
+[Don't] Don't change the existing bits 0–2 or the PicoRV32 parameters.
+[Evidence] Evidence table with the simulation output that shows the count increasing.
+```
 
 ## Notes for instructors
 

@@ -16,7 +16,7 @@ subtitle: "ใช้ผู้ช่วย AI และ skills.md ช่วยส
 - **"เงื่อนไขเวลาคือรีจิสเตอร์"** ค่าเวลาทุกค่า (baud rate, จังหวะ SCL, จุดสุ่มอ่าน) เป็นรีจิสเตอร์ที่โค้ด C เขียนได้ จึงกวาดค่าหาขอบเขตได้โดยไม่ build ใหม่
 - **สัญญาณคือข้อมูล** ในขั้นสุดท้าย ลำดับบิตของบัสอนุกรมถูกเขียนเป็น vector (ทุก step = หนึ่งจุดสุ่ม) ให้ฮาร์ดแวร์เล่น บันทึก และเปรียบเทียบ
 
-## 5 ขั้นสู่ชิปทดสอบ
+## 5 ขั้นสู่ชิปทดสอบ (Tang Nano 4K)
 
 ```{mermaid}
 flowchart LR
@@ -46,6 +46,27 @@ flowchart LR
     SOC -- "UART" --> DUT["อุปกรณ์ที่ทดสอบ"]
 ```
 
+## 5 ขั้นสู่ชิปทดสอบ (Tang Nano 20K)
+
+เส้นทางที่สองใช้บอร์ด **Sipeed Tang Nano 20K** (GW2AR-18C) กับ CPU แบบ soft core **PicoRV32 (RISC-V RV32IM)** ที่อ่าน Verilog ได้ทุกบรรทัด เน้น HW/SW co-design ของส่วนประกอบพื้นฐานของ SoC ได้แก่ UART, timer และ interrupt controller (`skills.md` §15)
+
+```{mermaid}
+flowchart LR
+    N1["P01<br/>LED walk"]
+    N1 --> N2["P02<br/>RISC-V SoC"]
+    N2 --> N3["P03<br/>UART console"]
+    N3 --> N4["P04<br/>Timer"]
+    N4 --> N5["P05<br/>Interrupt controller"]
+```
+
+| ขั้น | ยืนยันอะไร | ผลงาน | เข้าใจอะไร |
+|---|---|---|---|
+| [P01 · LED walk](content/t20_p01_led_walk.qmd) | เครื่องมือ Gowin, ขา, ขั้วของ LED | **ไฟไล่ 6 ดวง** จากวงจรล้วน | ขาและขั้วของบอร์ดใหม่ |
+| [P02 · RISC-V SoC](content/t20_p02_riscv_soc.qmd) | core / RAM / bus / รีจิสเตอร์ | **banner** ของทีมบน UART | soft core และ memory map |
+| [P03 · UART console](content/t20_p03_uart_console.qmd) | peripheral = register map + RTL + ไดรเวอร์ | console ที่ไม่ทำตัวอักษรหาย | การออกแบบ peripheral |
+| [P04 · Timer](content/t20_p04_timer.qmd) | ค่าเวลาคือรีจิสเตอร์ | LED ที่อัตราเลือกจาก C | การนับเวลาและความละเอียด |
+| [P05 · Interrupt controller](content/t20_p05_interrupts.qmd) | event / level และการเข้า interrupt | แหล่ง interrupt ใหม่ของทีม | interrupt ของ PicoRV32 |
+
 ::: {.callout-note}
 ## เริ่มเรียน
 เริ่มจาก [Pre-lab: เตรียมเครื่อง](content/pre_lab.qmd) เพื่อติดตั้งโปรแกรม, clone repo ด้วย Git และตรวจเครื่องมือ จากนั้นอ่าน [พื้นฐาน FPGA สำหรับ Tang Nano 4K](content/fpga_soc_concepts.qmd) แล้วทำ [ใบงาน P01](content/p01_worksheet.qmd) และ [แบบทดสอบ P01](content/p01_quiz.qmd) เมื่อเข้าสู่ P02 ให้อ่าน [การออกแบบ SoC](content/soc_design.qmd) และก่อน P03 ให้อ่าน [พื้นฐานการสื่อสารอนุกรม](content/serial_comm_basics.qmd)
@@ -55,7 +76,7 @@ flowchart LR
 
 ## ที่ต้องมี
 
-- บอร์ด **Sipeed Tang Nano 4K** และสาย USB-C ที่ส่งข้อมูลได้
+- บอร์ด **Sipeed Tang Nano 4K** และสาย USB-C ที่ส่งข้อมูลได้ (เส้นทาง Tang Nano 20K ใช้บอร์ด **Sipeed Tang Nano 20K**, xPack `riscv-none-elf-gcc` และ Icarus จาก OSS CAD Suite ดู `skills.md` §15.1)
 - คอมพิวเตอร์ Windows 10/11 ที่ติดตั้ง Git for Windows, Python 3.11+ และ Gowin EDA (Education) ส่วน Arm GNU Toolchain ใช้เมื่อถึง P02
 - **ผู้ช่วย AI ที่ทำงานกับไฟล์และรันคำสั่งในเครื่องได้** เช่น Codex หรือ Claude Code เปิดที่โฟลเดอร์ repo เพื่อใช้ `skills.md` (ดูกติกาใน [วิธีเรียน](content/pbl.qmd))
 - สำหรับการวัด UART บนบอร์ด ใช้ USB-UART ลอจิก 3.3 V หรือ PicoScope ตามใบงาน
