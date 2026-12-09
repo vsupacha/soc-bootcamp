@@ -142,16 +142,36 @@ website:
                 text: "ใบงาน"
       - section: "5 ขั้นสู่ชิปทดสอบ (Tang Nano 20K)"
         contents:
-          - href: content/t20_p01_led_walk.qmd
-            text: "P01 · LED walk"
-          - href: content/t20_p02_riscv_soc.qmd
-            text: "P02 · RISC-V SoC"
-          - href: content/t20_p03_uart_console.qmd
-            text: "P03 · UART console"
-          - href: content/t20_p04_timer.qmd
-            text: "P04 · Timer"
-          - href: content/t20_p05_interrupts.qmd
-            text: "P05 · Interrupt controller"
+          - section: "P01 · LED walk"
+            contents:
+              - href: content/t20_p01_led_walk.qmd
+                text: "บทเรียน"
+              - href: content/t20_p01_worksheet.qmd
+                text: "ใบงาน"
+          - section: "P02 · RISC-V SoC"
+            contents:
+              - href: content/t20_p02_riscv_soc.qmd
+                text: "บทเรียน"
+              - href: content/t20_p02_worksheet.qmd
+                text: "ใบงาน"
+          - section: "P03 · UART console"
+            contents:
+              - href: content/t20_p03_uart_console.qmd
+                text: "บทเรียน"
+              - href: content/t20_p03_worksheet.qmd
+                text: "ใบงาน"
+          - section: "P04 · Timer"
+            contents:
+              - href: content/t20_p04_timer.qmd
+                text: "บทเรียน"
+              - href: content/t20_p04_worksheet.qmd
+                text: "ใบงาน"
+          - section: "P05 · Interrupt controller"
+            contents:
+              - href: content/t20_p05_interrupts.qmd
+                text: "บทเรียน"
+              - href: content/t20_p05_worksheet.qmd
+                text: "ใบงาน"
       - section: "สำหรับผู้สอน"
         contents:
           - content/instructor_setup.qmd

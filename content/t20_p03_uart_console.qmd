@@ -11,6 +11,8 @@ toc-depth: 3
 **เวลาโดยประมาณ:** ~3 ชม. · **หลักฐานบนบอร์ด:** echo `[x]` ที่ 115200 ยืนยันแล้ว 2026-12-08 · **ไฟล์:** `tn20k_rv/hw/soc_top.v` (module `uart`), `fw/soc.h`, `skills.md` §15.4
 :::
 
+ทำงานตาม [ใบงาน P03 (Tang Nano 20K)](t20_p03_worksheet.qmd) ทีละหัวข้อ ใบงานมี prompt ภาษาไทยที่พร้อมส่งให้ผู้ช่วย AI และค่าที่ควรเห็นจากบอร์ดและ simulation จริง
+
 ## คำถามขับเคลื่อน
 ตอนแรก UART รับได้ทีละ 1 ไบต์ และเมื่อพิมพ์เร็ว ตัวอักษร **หาย** **ต้องแก้ที่ฮาร์ดแวร์หรือซอฟต์แวร์** และ register map ต้องเปลี่ยนอย่างไรเพื่อให้ไดรเวอร์ C เดิมยังใช้ได้
 
@@ -32,29 +34,29 @@ flowchart LR
 
 ## งานร่วมกับผู้ช่วย AI (skills.md)
 
-```text
-[Context] อ่าน skills.md §15.4 และ module uart ใน tn20k_rv/hw/soc_top.v กับ fw/soc.h
-[Goal] อธิบายเส้นทางรับ 1 ไบต์ตั้งแต่ขา 70 ถึง uart_getc() และพิสูจน์ใน simulation ว่า FIFO ไม่ทำข้อมูลหาย
-[Spec] 115200 8N1 ที่ 27 MHz, FIFO 16 ไบต์, อ่าน UART_DATA = pop
-[Steps] 1) คำนวณ DIV และความคลาดเคลื่อนเป็น % 2) รัน .\run.ps1 -Step sim แล้วยกบรรทัด [A][b][7]
-        3) เสนอ (ยังไม่แก้) ว่าถ้าลด FIFO เหลือ 1 ไบต์ testbench จะเห็นอะไร
-[Don't] ห้ามแก้ register map ที่มีอยู่โดยไม่ถามเรา
-[Evidence] ตารางหลักฐาน
-```
+เปิดผู้ช่วย AI ที่โฟลเดอร์เดียวกับ `skills.md` แล้วคัดลอก prompt จาก [ใบงาน P03](t20_p03_worksheet.qmd) ผู้ช่วย AI อ้าง `skills.md` §15 และทำงานในสำเนาที่ `%TEMP%` ไม่แก้ไฟล์ใน repo
 
 ## ขั้นตอน P03
 
-### P03.1 อ่าน register map
-`UART_DATA` (W: ส่ง, R: pop), `UART_STAT` (bit0 TX_BUSY, bit1 RX_VALID) เทียบกับ macro ใน `soc.h`
+### P03.1 Register map ของ UART
 
-### P03.2 Simulation
-`tb_soc.v` ส่งสามตัวอักษรติดกันและถอดรหัส `uart_tx` ต้องเห็น `[A][b][7]`
+อ่าน `UART_DATA` = pop, `TX_BUSY`, `RX_VALID` [เปิดใบงาน P03.1](t20_p03_worksheet.qmd#t3-1)
 
-### P03.3 บนบอร์ด
-หลังโหลด SRAM พิมพ์ตัวอักษรใน terminal ของ COM UART (115200) ต้องเห็น `[x]` กลับมา
+### P03.2 คำนวณตัวหาร baud
 
-### P03.4 ออกแบบเพิ่ม (เลือกเองได้)
-เพิ่มบิต `RX_OVERRUN` แบบ sticky ใน `UART_STAT` เขียนแถว register map ก่อน แล้วจึงให้ผู้ช่วย AI เขียน RTL, macro และ testbench
+DIV = 234, baud จริง 115,384.6, +0.16% [เปิดใบงาน P03.2](t20_p03_worksheet.qmd#t3-2)
+
+### P03.3 Simulation: ส่งติดกันสามตัว
+
+`[A][b][7]` และ `rx=4` [เปิดใบงาน P03.3](t20_p03_worksheet.qmd#t3-3)
+
+### P03.4 บนบอร์ด
+
+`[x]` และข้อความที่ paste สะท้อนกลับครบ [เปิดใบงาน P03.4](t20_p03_worksheet.qmd#t3-4)
+
+### P03.5 ออกแบบเพิ่ม: บิต RX_OVERRUN (เลือกเองได้)
+
+บิต sticky ตั้งที่ไบต์ที่ 17 ใน simulation [เปิดใบงาน P03.5](t20_p03_worksheet.qmd#t3-5)
 
 ## วิพากษ์และแก้ไข
 - ตรวจด้วย checklist §11.5: ค่า reset ปลอดภัยไหม, การอ่านมีผลข้างเคียงที่เอกสารบอกไว้ไหม, C ใช้ `volatile` ไหม

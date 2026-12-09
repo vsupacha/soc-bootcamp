@@ -820,7 +820,7 @@ Tools:
 | P04 Timer | timing values are registers | the LED count rate follows `TIMER_LOAD`; `t` gives 4/16/1 Hz, checked by the `i` counts against time | `soc_top.v` timer, `main.c` |
 | P05 Interrupt controller | events vs levels, the CPU's IRQ entry | `i` counts increase in the background; a new IRQ source works in simulation | `soc_top.v` IRQ block, `start.S`, `picorv32_ops.h` |
 
-The Thai lesson pages are `content/t20_p01_*.qmd` … `content/t20_p05_*.qmd` (site menu "5 ขั้นสู่ชิปทดสอบ (Tang Nano 20K)").
+The Thai lesson pages are `content/t20_p01_*.qmd` … `content/t20_p05_*.qmd`, each with a worksheet `content/t20_p0n_worksheet.qmd` (site menu "5 ขั้นสู่ชิปทดสอบ (Tang Nano 20K)"). As in the 4K track, the prompts students send live in the worksheets, and the worksheets work on a copy in `%TEMP%`. The expected values in the worksheets come from runs on 2026-12-08/09.
 
 ### 15.3 Build, simulate, program
 

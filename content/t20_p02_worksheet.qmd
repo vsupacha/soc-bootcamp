@@ -1,0 +1,62 @@
+---
+title: "P02 · RISC-V SoC (Tang Nano 20K) — ใบงาน"
+subtitle: "simulation ก่อน แล้ว build SoC ที่มี banner ของทีม อ่าน fw.map และไล่จาก C ถึงขา LED"
+---
+
+ใบงานนี้ใช้เครื่องมือสามชุดตาม `skills.md` §15.1: Gowin EDA, xPack `riscv-none-elf-gcc` และ Icarus จาก OSS CAD Suite งานแก้โค้ดทั้งหมดทำใน **สำเนาที่ `%TEMP%\t20_p02`** เพื่อไม่ให้ไฟล์ใน repo เปลี่ยน
+
+## P02.1 ตรวจเครื่องมือและรัน simulation ของ baseline {#t2-1}
+
+```text
+[บริบท] อ่าน skills.md ส่วนกฎที่ใช้ทุกขั้น และ §15.1–15.4 แล้วเปิด tn20k_rv/README.md, run.ps1, fw/soc.h, fw/main.c
+[เป้าหมาย] เครื่องพร้อม และ simulation ของ SoC ที่รัน firmware จริงผ่าน
+[สเปก] PicoRV32 RV32IM, RAM 32 KB ที่ 0x0, INFO = 0x52560002
+[ขั้นตอน] 1) ตรวจ GOWIN_HOME, RV_GCC_BIN และ OSS_CAD (หรือ path เริ่มต้นใน run.ps1) ถ้าขาดให้รายงานและหยุด
+        2) คัดลอก tn20k_rv ไปที่ %TEMP%\t20_p02 แล้วรัน .\run.ps1 -Step sim ในสำเนา
+        3) ยกบรรทัด banner และบรรทัด [tb] จากผลจริง
+[ข้อห้าม] ห้ามแก้ไฟล์ใน repo ห้ามโหลดบอร์ด
+[หลักฐาน] ขั้น | คำสั่ง | ผลจริง | ผ่าน / ไม่ผ่าน / ยังไม่ได้รัน
+```
+
+**ควรเห็น:** `fw.bin: 2236 of 32768 bytes used` (ตัวเลขอาจต่างตามรุ่น GCC), banner `PicoRV32 on Tang Nano 20K, 27 MHz, timer + interrupt controller` และ `INFO=0x52560002` ตามด้วย `[A][b][7]`, `S1 pressed, count 1` และบรรทัดสุดท้าย `[tb] led changes=30 trap=0 irq_en=0111` ค่า `trap=0` แปลว่า CPU ไม่ติดข้อผิดพลาด
+
+## P02.2 อ่าน `fw.map` {#t2-2}
+
+เปิด `fw/fw.map` ของสำเนา ทำตาราง **รายการ | address | ขนาด (ไบต์) | บรรทัดหลักฐาน** ตรวจกับ `fw/link.ld`
+
+| ค้นหาในไฟล์ | ควรเห็นหรืออธิบายได้ |
+|---|---|
+| `.text` | เริ่มที่ `0x00000000` ขนาด `0x8bc` (2236 ไบต์) รวมโค้ดและค่าคงที่ (`.rodata`) |
+| `.text.start` | ส่วนแรกของ `.text` มาจาก `start.S`: reset ที่ `0x0` และทางเข้า interrupt ที่ `0x10` |
+| `.data` | ขนาด 0 ใน baseline เพราะไม่มีตัวแปรที่มีค่าเริ่มต้นไม่เป็นศูนย์ |
+| `.bss` | เริ่มต่อจาก `.text` ที่ `0x8bc` ขนาด `0x58` (88 ไบต์) เช่น ring buffer 64 ไบต์และตัวนับ interrupt |
+| `__stack_top` | `0x00008000` = ขอบบนของ RAM 32 KB stack โตลงมาจากตรงนี้ |
+| `ASSERT` | linker ตรวจว่าเหลือที่ให้ stack อย่างน้อย 1 KB |
+
+**ควรอธิบายได้:** ทำไม firmware นี้ไม่ต้องคัดลอก `.data` จาก flash ไป RAM เหมือน Cortex-M3 ใน Tang Nano 4K (คำใบ้: RAM ทั้งก้อนถูกเติมค่าตอนโหลด bitstream)
+
+## P02.3 ไล่จาก C ถึงขา LED {#t2-3}
+
+ให้ผู้ช่วย AI อ้างบรรทัดจากไฟล์ตามลำดับ แล้วทีมวาดแผนผังเอง
+
+| อ่านไฟล์ตามลำดับ | เส้นทางที่ควรได้ |
+|---|---|
+| `fw/main.c` | handler ของ timer เขียน `LED = ++led_count & 0x3F` |
+| `fw/soc.h` | `#define LED REG(0x80000000u)` และ `REG(a)` คือ `volatile uint32_t` pointer |
+| `hw/soc_top.v` ตัวถอดรหัส | `mem_addr[31] == 1` เลือก I/O, `mem_addr[13:12] == 0` เลือกหน้ารีจิสเตอร์ของ SoC, `rsel = mem_addr[5:2] = 0` คือ LED |
+| `hw/soc_top.v` รีจิสเตอร์ | `if (mem_wstrb[0]) led_reg <= mem_wdata[5:0]` แล้ว `assign leds = trap ? ~6'b101010 : ~led_reg` |
+| `hw/soc_top.cst` | `leds[0]`–`leds[5]` ที่ขา 15–20 |
+
+## P02.4 Banner ของทีม {#t2-4}
+
+ในสำเนา `%TEMP%\t20_p02` แก้ **เฉพาะข้อความ banner** ใน `fw/main.c` เป็นชื่อทีม ใช้ prompt **P02, RISC-V SoC** ใน `skills.md` §15.8 (เติม `<__>` ให้ครบ และให้รันในสำเนา)
+
+**ควรเห็น:** simulation แสดง banner ใหม่ ขนาด `fw.bin` เปลี่ยนตามความยาวข้อความ build (`-NoProgram`) ได้ `hw/impl/pnr/tn20k_rv.fs` และรายงานทรัพยากรใกล้ค่าอ้างอิง Logic **3471/20736 (17%)**, BSRAM **17/46** และ Fmax ประมาณ **93 MHz** เทียบกับเป้าหมาย **27 MHz** จากไฟล์ `soc_top.sdc` ใช้เวลา build ราว 2 นาที เพราะ firmware อยู่ใน bitstream
+
+## P02.5 โหลด SRAM และอ่าน UART {#t2-5}
+
+ปิด terminal ทุกตัวที่เปิด COM ของ UART อยู่ (เลขจาก P01.3) เมื่อทีมอนุมัติ ให้รัน `.\run.ps1 -Port COM<เลข>` ในสำเนา คำสั่งนี้โหลด SRAM แล้วอ่าน UART 3 วินาที
+
+**ควรเห็น:** `Finished.` จาก programmer และ banner ของทีมพร้อม `INFO=0x52560002` LED นับเลขฐานสองที่ 4 Hz จากนั้นเปิด terminal (115200 8N1) แล้วพิมพ์ `h` ต้องเห็นรายการคำสั่ง banner ส่งเพียงครั้งเดียวหลังโหลด และ SoC นี้ไม่มีปุ่ม reset ถ้าพลาด banner ให้ปิด terminal แล้วรัน `.\run.ps1` ใหม่ ซึ่งจะอ่าน UART ให้เองหลังโหลด
+
+ส่ง **ตาราง map, แผนผัง C → LED, banner จาก simulation และจากบอร์ด และบรรทัดทรัพยากร/Fmax** แยกสิ่งที่ยังไม่ได้รัน

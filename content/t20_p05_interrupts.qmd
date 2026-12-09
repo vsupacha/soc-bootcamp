@@ -11,6 +11,8 @@ toc-depth: 3
 **เวลาโดยประมาณ:** ~4 ชม. · **หลักฐานบนบอร์ด:** TIMER และ UART_RX ยืนยันแล้ว 2026-12-08, BTN ผ่าน simulation แต่ยังไม่ได้กด S1 บนบอร์ด · **ไฟล์:** `tn20k_rv/hw/soc_top.v`, `fw/start.S`, `fw/picorv32_ops.h`, `fw/main.c`, `skills.md` §15.6
 :::
 
+ทำงานตาม [ใบงาน P05 (Tang Nano 20K)](t20_p05_worksheet.qmd) ทีละหัวข้อ ใบงานมี prompt ภาษาไทยที่พร้อมส่งให้ผู้ช่วย AI และค่าที่ควรเห็นจากบอร์ดและ simulation จริง
+
 ## คำถามขับเคลื่อน
 `timer_hit` สูงเพียง **1 รอบ clock (37 ns)** ส่วน `RX_VALID` สูงค้างจนกว่าจะอ่าน FIFO หมด **controller ต้องจัดการสองแบบนี้ต่างกันอย่างไร** และ handler ต้องทำอะไรเพื่อไม่ให้ CPU วนเข้า interrupt ไม่รู้จบ
 
@@ -36,21 +38,29 @@ flowchart LR
 
 ## งานร่วมกับผู้ช่วย AI (skills.md)
 
-ใช้ prompt **P05, add an interrupt source** ใน `skills.md` §15.8 ทีมเขียนแถว register map ของแหล่งใหม่เอง
+เปิดผู้ช่วย AI ที่โฟลเดอร์เดียวกับ `skills.md` แล้วคัดลอก prompt จาก [ใบงาน P05](t20_p05_worksheet.qmd) ผู้ช่วย AI อ้าง `skills.md` §15 และทำงานในสำเนาที่ `%TEMP%` ไม่แก้ไฟล์ใน repo
 
 ## ขั้นตอน P05
 
-### P05.1 อ่านเส้นทาง interrupt
-จาก `timer_hit` → `irq_latch[0]` → `irq_out` → `start.S` (`irq_entry`) → `irq_handler()` → `IRQ_PEND = IRQ_TIMER` → `retirq`
+### P05.1 ไล่เส้นทาง interrupt ของ timer
 
-### P05.2 ทดลองบน simulation: ลืมล้าง
-บนสำเนา firmware ลบบรรทัด `IRQ_PEND = IRQ_TIMER;` ทำนายก่อนว่า `main()` จะยังตอบคำสั่งได้ไหม แล้วรัน `-Step sim` ยืนยัน
+แผนผัง `timer_hit` → latch → line 3 → `0x10` → handler → `retirq` [เปิดใบงาน P05.1](t20_p05_worksheet.qmd#t5-1)
+
+### P05.2 จงใจลืมล้าง
+
+`led changes` จาก 30 เป็น ~331 และ `main()` แทบไม่ได้ทำงาน [เปิดใบงาน P05.2](t20_p05_worksheet.qmd#t5-2)
 
 ### P05.3 บนบอร์ด
-LED นับเองขณะพิมพ์คำสั่ง `i` แสดง `timer=`, `rx=`, `btn=` เพิ่มขึ้น กด S1 แล้วบันทึกผล (ยังไม่มีผลยืนยันบนบอร์ดสำหรับ S1 ทีมเป็นผู้ยืนยัน)
 
-### P05.4 เพิ่มแหล่ง interrupt ใหม่ที่บิต 3
-ตัวอย่าง: timer ตัวที่สอง, `TX_DONE` ของ UART หรือ capture จาก P04 ทำตาม 5 ขั้นใน `skills.md` §15.6 และต้องผ่าน simulation ก่อนขึ้นบอร์ด
+LED นับเอง, echo ทันที, ผล S1 ครั้งแรกบนบอร์ด [เปิดใบงาน P05.3](t20_p05_worksheet.qmd#t5-3)
+
+### P05.4 เพิ่มแหล่ง interrupt ที่บิต 3
+
+นับได้ครบ 3 ครั้งใน simulation และแหล่งเดิมไม่เสีย [เปิดใบงาน P05.4](t20_p05_worksheet.qmd#t5-4)
+
+### P05.5 วิพากษ์ข้ามทีม
+
+ไล่ debug ladder กับงานของอีกทีม [เปิดใบงาน P05.5](t20_p05_worksheet.qmd#t5-5)
 
 ## วิพากษ์และแก้ไข
 - ไล่ debug ladder ใน §15.6 กับงานของอีกทีม: INFO → IRQ_PEND → IRQ_EN → `maskirq(0)` → handler ล้างต้นเหตุ

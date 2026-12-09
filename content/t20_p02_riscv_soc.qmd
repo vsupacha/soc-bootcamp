@@ -11,6 +11,8 @@ toc-depth: 3
 **เวลาโดยประมาณ:** ~3 ชม. · **หลักฐานบนบอร์ด:** banner `INFO=0x52560002` ยืนยันแล้ว 2026-12-08 · **ไฟล์:** `tn20k_rv/`, `skills.md` §15.3–15.4
 :::
 
+ทำงานตาม [ใบงาน P02 (Tang Nano 20K)](t20_p02_worksheet.qmd) ทีละหัวข้อ ใบงานมี prompt ภาษาไทยที่พร้อมส่งให้ผู้ช่วย AI และค่าที่ควรเห็นจากบอร์ดและ simulation จริง
+
 ## คำถามขับเคลื่อน
 ใน Tang Nano 4K เราใช้ Cortex-M3 ที่ผู้ผลิตให้มาเป็น IP แบบปิด ที่นี่ CPU คือ Verilog หนึ่งไฟล์ (`vendor/picorv32.v`) **เมื่อ `main.c` เขียน `LED = 5` ค่า 5 เดินทางผ่านสัญญาณใดใน `soc_top.v` จนถึงขา 15–20** และเหตุใดการแก้ C หนึ่งบรรทัดจึงต้อง build FPGA ใหม่
 
@@ -33,21 +35,29 @@ flowchart LR
 
 ## งานร่วมกับผู้ช่วย AI (skills.md)
 
-ใช้ prompt **P02, RISC-V SoC** ใน `skills.md` §15.8 เติมข้อความ banner ของทีม
+เปิดผู้ช่วย AI ที่โฟลเดอร์เดียวกับ `skills.md` แล้วคัดลอก prompt จาก [ใบงาน P02](t20_p02_worksheet.qmd) ผู้ช่วย AI อ้าง `skills.md` §15 และทำงานในสำเนาที่ `%TEMP%` ไม่แก้ไฟล์ใน repo
 
 ## ขั้นตอน P02
 
-### P02.1 Simulation ก่อน
-`.\run.ps1 -Step sim` แสดง banner ของทีมและบรรทัด `[tb] ... trap=0`
+### P02.1 ตรวจเครื่องมือและรัน simulation ของ baseline
+
+banner, `INFO=0x52560002` และ `[tb] … trap=0` [เปิดใบงาน P02.1](t20_p02_worksheet.qmd#t2-1)
 
 ### P02.2 อ่าน `fw.map`
-หาที่อยู่และขนาดของ `.text`, `.data`, `.bss` และ `__stack_top` (= 32768) เทียบกับ `fw.bin: … of 32768 bytes used`
 
-### P02.3 ไล่จาก C ถึงขา
-จาก `LED = …` ใน C → ที่อยู่ `0x8000_0000` → `rsel == 0` ใน `soc_top.v` → `led_reg` → `assign leds = ~led_reg` → `soc_top.cst`
+`.text` 2236 ไบต์ที่ `0x0`, `.bss` 88 ไบต์, `__stack_top = 0x8000` [เปิดใบงาน P02.2](t20_p02_worksheet.qmd#t2-2)
 
-### P02.4 Build และโหลด SRAM (เมื่อได้รับอนุมัติ)
-`.\run.ps1` อ่าน COM ของ UART 3 s แล้วต้องเห็น banner และ `INFO=0x52560002`
+### P02.3 ไล่จาก C ถึงขา LED
+
+`LED` → `0x8000_0000` → `led_reg` → ขา 15–20 [เปิดใบงาน P02.3](t20_p02_worksheet.qmd#t2-3)
+
+### P02.4 Banner ของทีม
+
+banner ใหม่ใน simulation, logic ~17% และ Fmax ~93 MHz [เปิดใบงาน P02.4](t20_p02_worksheet.qmd#t2-4)
+
+### P02.5 โหลด SRAM และอ่าน UART
+
+banner ของทีมบน COM ของ UART และ LED นับที่ 4 Hz [เปิดใบงาน P02.5](t20_p02_worksheet.qmd#t2-5)
 
 ## วิพากษ์และแก้ไข
 - อีกทีมถามว่า "ถ้าเปลี่ยน RAM เป็น 16 KB ต้องแก้ไฟล์ใดบ้าง" ทีมต้องตอบโดยอ้างพารามิเตอร์และไฟล์จริง (`RAM_BYTES`, `link.ld`, `mkhex.py`)
